@@ -1,0 +1,2 @@
+include GUIDE.ko.md
+recursive-include tests *.py
