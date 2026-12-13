@@ -74,3 +74,6 @@ from .classical_constructions import (AngleBisector, CircleInversion, InversionI
                                      perpendicular_bisector, radical_axis)
 from .classical_constructions import auxiliary_lines
 from .constructibility import Constructibility, constructibility
+from .projective import (ProjectivePoint, ProjectiveLine, ProjectiveConic, Homography2D,
+                         cross_ratio, projective_harmonic_conjugate)
+from .projective_theorems import prove_pascal, prove_brianchon, prove_pappus, prove_desargues, prove_la_hire

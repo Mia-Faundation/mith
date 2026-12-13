@@ -230,6 +230,26 @@ existing elimination and substitution limits.
   inversion maps points, lines and circles exactly. Inverting an infinite
   line records the missing pole when its supporting image contains it.
 
+## Rational projective geometry
+
+The projective plane normalizes nonzero rational homogeneous triples and
+keeps points at infinity as first-class objects. Point joins and line meets
+use cross products, and point-line incidence uses an exact dot product.
+`Homography2D` applies nonsingular rational maps to points, lines and
+nonsingular quadratic conics. `AffineMap2D.to_homography()` embeds the affine
+transform in that same representation.
+
+`ProjectiveConic` represents a symmetric homogeneous quadratic form and
+supports dual conics, poles, polars and tangents. Exact cross ratios and
+harmonic conjugates handle points at infinity. Pascal, Brianchon, Pappus,
+Desargues and La Hire certificates keep their constructed witnesses and
+replay homogeneous incidence and determinant checks. They return unknown
+for unsupported degenerate arrangements. General projective intersections
+whose coordinates are algebraic beyond rationals are outside this layer.
+
+[Desargues and Pappus in coordinates](https://math.ucr.edu/~res/math133/geometrynotes04b.f13.pdf)
+· [Projective geometry and perspective](https://webhomes.maths.ed.ac.uk/cheltsov/pdf/drakakis.pdf)
+
 ## Current limits
 
 There is no general CAS simplifier, complex root solver, quantified theorem

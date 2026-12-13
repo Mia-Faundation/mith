@@ -103,6 +103,14 @@ class AffineMap2D(Serializable):
             return self.image_equation(obj)
         raise TypeError(f"Unsupported affine image of {type(obj).__name__}")
 
+    def to_homography(self):
+        """Extend this affine map to the projective plane."""
+        from .projective import Homography2D
+
+        first, second = self.matrix.rows
+        return Homography2D(Matrix(((*first, self.offset.x),
+                                    (*second, self.offset.y), (0, 0, 1))))
+
     def image_equation(self, equation):
         """Substitute inverse coordinates simultaneously into an implicit equation."""
         if not isinstance(equation, Equation):
