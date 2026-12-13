@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from fractions import Fraction as F
 from math import isqrt
 
-from .geometry import Line, Point
+from .geometry import Line, Point, Polygon
 from .geometry_results import WorkedResult
 from .quadratic import QuadraticRoot
 from .reasoning import Step
@@ -336,6 +336,11 @@ def intersect(*objects):
     from .relations import Equation
 
     from .segments import Segment, intersect_segments
+
+    if len(objects) == 2 and all(isinstance(obj, Polygon) for obj in objects):
+        from .polygon_intersection import intersect_convex_polygons
+
+        return intersect_convex_polygons(*objects)
 
     if any(isinstance(obj, Segment) for obj in objects):
         if len(objects) == 2 and all(isinstance(obj, Segment) for obj in objects):

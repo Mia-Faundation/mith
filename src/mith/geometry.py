@@ -69,6 +69,11 @@ class Polygon(Serializable):
         location = self.locate(point).status
         return location == "interior" or (include_boundary and location == "boundary")
 
+    def intersect(self, other):
+        from .polygon_intersection import intersect_convex_polygons
+
+        return intersect_convex_polygons(self, other)
+
     def is_simple(self):
         from .topology import is_simple
 

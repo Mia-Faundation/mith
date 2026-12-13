@@ -294,3 +294,22 @@ def verify_segment_circle(result, segment, circle):
                          Check("completeness", sound and count == len(parameters) == expected, (expected,)),
                          Check("relation", result.relation == relation),
                          Check("status", result.status == ("solved" if expected else "empty"))))
+
+def verify_convex_intersection(result, first, second):
+    """Enumerate contained vertices and exact boundary intersections."""
+    from .polygon_intersection import _canonical_vertices
+    from .segments import intersect_segments
+
+    candidates = {p for p in first.vertices if second.contains(p)}
+    candidates.update(p for p in second.vertices if first.contains(p))
+    for a in first.edges:
+        for b in second.edges:
+            candidates.update(intersect_segments(a, b).points)
+    expected = _canonical_vertices(candidates)
+    count = len(expected)
+    relation = "polygon" if count >= 3 else ("disjoint", "point", "segment")[count]
+    return Verification((Check("domain", all(first.contains(p) and second.contains(p)
+                                             for p in result.vertices)),
+                         Check("completeness", result.vertices == expected, (count,)),
+                         Check("relation", result.relation == relation),
+                         Check("status", result.status == ("solved" if count else "empty"))))

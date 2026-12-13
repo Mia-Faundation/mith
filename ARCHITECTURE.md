@@ -125,6 +125,17 @@ A single retained point can be a tangent or an ordinary circle crossing
 whose other root is outside the segment. A degenerate segment is treated
 as a single point. GeoGebra's [line–conic source](https://sources.debian.org/src/geogebra/3.2.44.0%2Bdfsg1-2/geogebra/kernel/AlgoIntersectLineConic.java) provides a reference for treating path limits explicitly.
 
+## Convex polygon intersection
+
+`intersect(P, Q)` clips a positive-area simple convex polygon against the
+closed halfplanes of another. The result distinguishes a point, a segment,
+a positive-area polygon and an empty intersection. It provides canonical
+vertices, exact area and SVG output. A separate verifier builds the convex
+hull of contained input vertices and pairwise edge intersections. Closed
+intersection here retains lower-dimensional boundary contacts, which are
+separate from regularized area intersections in the
+[CGAL Boolean operations manual](https://doc.cgal.org/latest/Boolean_set_operations_2/index.html).
+
 ## Current limits
 
 There is no general CAS simplifier, complex root solver, quantified theorem
