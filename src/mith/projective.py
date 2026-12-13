@@ -200,6 +200,11 @@ class ProjectiveConic(Serializable):
 
         return intersect_projective_conic(self, line)
 
+    def tangents_from(self, point):
+        from .projective_intersection import projective_tangents
+
+        return projective_tangents(self, point)
+
     def dual(self):
         return ProjectiveConic(_inverse(self.matrix))
 

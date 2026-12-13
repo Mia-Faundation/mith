@@ -254,16 +254,24 @@ scales compare exactly without factoring the radicand. Mixing different
 quadratic fields in one operation can require a higher-degree extension and
 raises an explicit unsupported-operation error.
 
-A rational projective line intersects a nonsingular rational conic in zero,
-one, or two real points. The solver restricts the homogeneous form to a
+A rational or compatible quadratic projective line intersects a nonsingular
+rational conic in zero, one, or two real points. The solver restricts the homogeneous form to a
 line basis and retains the exact quadratic roots, including a point charted
 at parameter infinity. The independent checker uses the dual form and
 determinant to count the points, then checks their incidence and uniqueness.
 Quadratic points can be reused in line joins, line meets, incidence, poles,
 polars and rational homographies. Affine conversion returns an
 `AlgebraicPoint` when a rational `Point` cannot represent the result.
-Affine circles and ellipses have a `to_projective()` bridge. Conic–conic
-intersection and conic intersections with arbitrary algebraic lines remain
+Affine circles and ellipses have a `to_projective()` bridge. A quadratic
+intersection is supported when its roots and witnesses stay within the
+available rational or quadratic coordinate field.
+
+`ProjectiveConic.tangents_from(P)` computes the polar of P, intersects it
+with the conic, and takes the tangents at those contacts. It independently
+checks the polar, the completeness of the contact set, and the tangent
+incidence. It supports external points, points on the conic, interiors with
+no real tangent, and appropriate points at infinity. Conic–conic intersections
+and constructions that require extensions beyond a quadratic field remain
 outside this solver.
 
 [Desargues and Pappus in coordinates](https://math.ucr.edu/~res/math133/geometrynotes04b.f13.pdf)

@@ -157,6 +157,24 @@ class QuadraticNumber(Serializable):
             return b < 0
         return a*a < b*b*d if b < 0 else a*a > b*b*d
 
+    def sqrt(self):
+        """Return the positive square root when supported by a quadratic field."""
+        if self < 0:
+            raise ValueError("Real square root requires a nonnegative value")
+        if not self.scale:
+            return QuadraticNumber(0, 1, self.center).exact
+
+        # If (u+v√d)²=a+b√d, then u²=(a±√(a²−b²d))/2.
+        norm = self.norm
+        norm_root = _rational_sqrt(norm) if norm >= 0 else None
+        if norm_root is not None:
+            for square in ((self.center+norm_root)/2, (self.center-norm_root)/2):
+                u = _rational_sqrt(square) if square > 0 else None
+                if u:
+                    candidate = QuadraticNumber(u, self.scale/(2*u), self.radicand)
+                    return -candidate if candidate < 0 else candidate
+        raise NotImplementedError("This square root requires a higher-degree extension")
+
     def bounds(self, digits=20):
         return QuadraticRoot(self.center, self.scale, self.radicand).bounds(digits)
 

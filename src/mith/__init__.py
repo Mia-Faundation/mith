@@ -79,4 +79,5 @@ from .projective import (ProjectivePoint, ProjectiveLine, ProjectiveConic, Homog
 from .projective_theorems import prove_pascal, prove_brianchon, prove_pappus, prove_desargues, prove_la_hire
 from .algebraic_geometry import QuadraticNumber
 from .projective import AlgebraicPoint
-from .projective_intersection import ProjectiveConicIntersection, intersect_projective_conic
+from .projective_intersection import (ProjectiveConicIntersection, ProjectiveTangents,
+                                      intersect_projective_conic, projective_tangents)

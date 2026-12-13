@@ -365,12 +365,12 @@ def verify_plane_axiom(instance):
 
 def verify_projective_conic_intersection(result):
     """Verify point incidence and count intersections using the dual form."""
-    from .projective import ProjectivePoint, _cross, _dot, _inverse
+    from .projective import ProjectivePoint, _apply_coordinates, _cross, _dot, _inverse
 
     matrix = result.conic.matrix
     line = result.line.coordinates
     determinant = _dot(matrix.rows[0], _cross(*matrix.rows[1:]))
-    dual_value = _dot(line, _inverse(matrix).apply(line))
+    dual_value = _dot(line, _apply_coordinates(_inverse(matrix), line))
     discriminant_sign = -determinant*dual_value
     expected = 0 if discriminant_sign < 0 else 1 if not discriminant_sign else 2
     sound = all(isinstance(point, ProjectivePoint) and result.line.contains(point)
