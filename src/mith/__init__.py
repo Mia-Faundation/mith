@@ -81,3 +81,4 @@ from .algebraic_geometry import QuadraticNumber
 from .projective import AlgebraicPoint
 from .projective_intersection import (ProjectiveConicIntersection, ProjectiveTangents,
                                       intersect_projective_conic, projective_tangents)
+from .multiquadratic import MultiquadraticNumber

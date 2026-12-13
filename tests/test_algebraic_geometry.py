@@ -24,8 +24,8 @@ class AlgebraicGeometryTests(unittest.TestCase):
         self.assertEqual(m.QuadraticNumber(0, 1, F(4, 9)).exact, F(2, 3))
         self.assertEqual(m.constructibility(root).status, "constructible")
         self.assertLessEqual(m.approximate(root, digits=20).absolute_error, F(1, 2*10**20))
-        with self.assertRaises(NotImplementedError):
-            _ = root+m.QuadraticNumber(0, 1, 3)
+        mixed = root+m.QuadraticNumber(0, 1, 3)
+        self.assertEqual(mixed*mixed, 5+2*m.sqrt(6))
 
     def test_algebraic_intersections_feed_geometric_constructions(self):
         circle = m.Circle(m.Point(0, 0), m.QuadraticRoot(0, 1, F(2)))

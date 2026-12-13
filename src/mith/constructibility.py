@@ -7,6 +7,7 @@ from .algebraic_geometry import QuadraticNumber
 from .analytic import Circle
 from .geometry import Line, Point
 from .hybrid import Radical
+from .multiquadratic import MultiquadraticNumber
 from .quadratic import QuadraticRoot
 from .real_roots import RealRoot
 from .reasoning import Step
@@ -44,6 +45,8 @@ def _eisenstein_prime(polynomial):
 def _classify(value):
     if type(value) is int or isinstance(value, (Fraction, Point, Line)):
         return "constructible", Step("유리수 작도", "유리수 사칙연산으로 좌표나 직선의 계수를 구성한다.")
+    if isinstance(value, MultiquadraticNumber):
+        return "constructible", Step("제곱근의 합", "각 유리수 제곱근을 구성하고 정확한 사칙연산으로 합한다.")
     if isinstance(value, (QuadraticRoot, QuadraticNumber, Radical, Circle)):
         radicand = value.radius_squared if isinstance(value, Circle) else value.radicand
         exact_terms = (value.center, value.scale) if isinstance(value, (QuadraticRoot, QuadraticNumber)) else ()

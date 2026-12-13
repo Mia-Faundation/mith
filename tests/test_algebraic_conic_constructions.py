@@ -30,8 +30,10 @@ class AlgebraicConicConstructionTests(unittest.TestCase):
             self.assertEqual((result.relation, result.points), ("tangent", (point,)))
             self.assertTrue(result.verify())
         larger = m.ProjectiveConic.from_equation(m.Equation("x^2+y^2=5"))
-        with self.assertRaises(NotImplementedError):
-            larger.intersect(line(1, 0, -root))
+        mixed = larger.intersect(line(1, 0, -root))
+        self.assertTrue(mixed.verify())
+        other = m.QuadraticNumber(0, 1, 3)
+        self.assertEqual(set(mixed.points), {p(root, other), p(root, -other)})
 
     def test_tangents_from_points_via_polar(self):
         p = m.ProjectivePoint

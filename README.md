@@ -35,6 +35,17 @@ preserves exact algebraic roots.
 For conversion boundaries, compatibility and tests, see the
 [architecture notes](ARCHITECTURE.md).
 
+## Exact sums of radicals
+
+```python
+import mith as m
+
+value = m.sqrt(2) + m.sqrt(3)
+assert value**2 == 5 + 2*m.sqrt(6)
+assert 1/value == m.sqrt(3) - m.sqrt(2)
+assert m.as_expression("sqrt(2) + sqrt(3)").exact_value == value
+```
+
 ## Check an identity, solve a system, and work with arrays
 
 ```python

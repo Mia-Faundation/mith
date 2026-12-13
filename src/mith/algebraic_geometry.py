@@ -80,6 +80,10 @@ class QuadraticNumber(Serializable):
     def __add__(self, other):
         try:
             a, b, c, e, d = self._field(other)
+        except NotImplementedError:
+            from .multiquadratic import MultiquadraticNumber
+
+            return MultiquadraticNumber.from_exact(self) + other
         except TypeError:
             return NotImplemented
         return QuadraticNumber(a+c, b+e, d).exact
@@ -101,6 +105,10 @@ class QuadraticNumber(Serializable):
     def __mul__(self, other):
         try:
             a, b, c, e, d = self._field(other)
+        except NotImplementedError:
+            from .multiquadratic import MultiquadraticNumber
+
+            return MultiquadraticNumber.from_exact(self) * other
         except TypeError:
             return NotImplemented
         return QuadraticNumber(a*c+b*e*d, a*e+b*c, d).exact
@@ -149,6 +157,10 @@ class QuadraticNumber(Serializable):
             difference = self-self.from_exact(other)
         except TypeError:
             return NotImplemented
+        from .multiquadratic import MultiquadraticNumber
+
+        if isinstance(difference, MultiquadraticNumber):
+            return difference.sign() < 0
         value = self.from_exact(difference)
         a, b, d = value.center, value.scale, value.radicand
         if not b:

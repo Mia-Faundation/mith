@@ -20,6 +20,12 @@ class Expression(Serializable):
             return
         if op == "rational" and len(args) == 1 and isinstance(args[0], Fraction):
             return
+        if op == "algebraic" and len(args) == 1:
+            from .algebraic_geometry import QuadraticNumber
+            from .multiquadratic import MultiquadraticNumber
+
+            if isinstance(args[0], (QuadraticNumber, MultiquadraticNumber)):
+                return
         if op == "symbol" and len(args) == 1 and isinstance(args[0], str):
             name = args[0]
             if name.isidentifier() and not keyword.iskeyword(name) and name != "pi":
@@ -43,7 +49,7 @@ class Expression(Serializable):
 
     @staticmethod
     def parse(source):
-        """Parse explicit arithmetic, identifiers, pi, sin and cos."""
+        """Parse explicit arithmetic, identifiers, pi, sin, cos and exact square roots."""
         if len(source) > 2048 or "#" in source:
             raise ValueError("Expected a short expression without comments")
         try:
@@ -77,9 +83,9 @@ class Expression(Serializable):
 
     def __truediv__(self, other):
         denominator = as_expression(other)
-        if denominator.operator != "rational":
-            raise NotImplementedError("Division requires an exact rational denominator")
-        return self * (1 / denominator.operands[0])
+        if denominator.operator not in ("rational", "algebraic"):
+            raise NotImplementedError("Division requires an exact constant denominator")
+        return self * (1 / denominator.exact_value)
 
     def __pow__(self, power):
         exponent = as_expression(power)
@@ -87,6 +93,13 @@ class Expression(Serializable):
                 or not 0 <= exponent.operands[0] <= 64):
             raise NotImplementedError("Expected an integer exponent from 0 to 64")
         return _node("pow", self, exponent)
+
+    @property
+    def exact_value(self):
+        """Return the exact scalar for a folded rational or radical constant."""
+        if self.operator not in ("rational", "algebraic"):
+            raise NotImplementedError("The expression is not an evaluated exact scalar")
+        return self.operands[0]
 
     @property
     def free_symbols(self):
@@ -108,7 +121,7 @@ class Expression(Serializable):
         op = self.operator
         if op == "symbol":
             return as_expression(int(self.operands[0] == name))
-        if op in ("rational", "pi"):
+        if op in ("rational", "algebraic", "pi"):
             return as_expression(0)
         a, *rest = self.operands
         da = a.differentiate(name)
@@ -152,7 +165,7 @@ class Expression(Serializable):
         op, args = self.operator, self.operands
         if op == "pi":
             return "pi"
-        if op in ("rational", "symbol"):
+        if op in ("rational", "algebraic", "symbol"):
             return str(args[0])
         if op in ("sin", "cos"):
             return f"{op}({args[0]})"
@@ -187,7 +200,19 @@ def as_expression(value):
         if max(rational.numerator.bit_length(), rational.denominator.bit_length()) > 16384:
             raise ValueError("Coefficient size limit")
         return Expression("rational", (rational,))
-    raise TypeError("Expected an expression, integer, Fraction or expression string")
+    from .algebraic_geometry import QuadraticNumber
+    from .hybrid import Radical
+    from .multiquadratic import MultiquadraticNumber
+    from .quadratic import QuadraticRoot
+
+    if isinstance(value, (QuadraticNumber, MultiquadraticNumber, QuadraticRoot, Radical)):
+        number = MultiquadraticNumber.from_exact(value)
+        if any(max(term.numerator.bit_length(), term.denominator.bit_length()) > 16384
+               for pair in number.terms for term in pair):
+            raise ValueError("Coefficient size limit")
+        folded = number.exact
+        return as_expression(folded) if isinstance(folded, Fraction) else Expression("algebraic", (folded,))
+    raise TypeError("Expected an expression, expression string or exact scalar")
 
 
 def _variable_name(variable):
@@ -216,6 +241,11 @@ def _node(op, *args):
                 raise ValueError("Coefficient size limit")
             return as_expression(left**int(right))
         return as_expression(left+right if op == "add" else left*right)
+    if a.operator in ("rational", "algebraic") and b.operator in ("rational", "algebraic"):
+        left, right = a.exact_value, b.exact_value
+        if op == "pow":
+            return as_expression(left**int(right))
+        return as_expression(left+right if op == "add" else left*right)
     return Expression(op, args)
 
 
@@ -238,6 +268,13 @@ def _read(node):
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and len(node.args) == 1 and not node.keywords:
         if node.func.id in ("sin", "cos"):
             return _node(node.func.id, _read(node.args[0]))
+        if node.func.id == "sqrt":
+            from .algebraic_geometry import QuadraticNumber
+
+            value = _read(node.args[0]).exact_value
+            if not isinstance(value, (Fraction, QuadraticNumber)):
+                raise NotImplementedError("This exact square root is outside the supported forms")
+            return as_expression(QuadraticNumber.from_exact(value).sqrt())
     if isinstance(node, ast.BinOp):
         operators = {ast.Add: Expression.__add__, ast.Sub: Expression.__sub__,
                      ast.Mult: Expression.__mul__, ast.Div: Expression.__truediv__,

@@ -5,13 +5,14 @@ from fractions import Fraction
 from .algebraic_geometry import QuadraticNumber
 from .geometry import Line, Point
 from .linalg import Matrix, row_reduce
+from .multiquadratic import MultiquadraticNumber
 from .serialization import Serializable
 
 
 def _coordinate(value):
     if isinstance(value, str):
         return Fraction(value)
-    return QuadraticNumber.from_exact(value).exact
+    return MultiquadraticNumber.from_exact(value).exact
 
 
 def _apply_coordinates(matrix, coordinates):
@@ -61,8 +62,8 @@ def _matrix3(matrix):
 @dataclass(frozen=True)
 class AlgebraicPoint(Serializable):
     """An affine point with exact rational or quadratic coordinates."""
-    x: Fraction | QuadraticNumber
-    y: Fraction | QuadraticNumber
+    x: Fraction | QuadraticNumber | MultiquadraticNumber
+    y: Fraction | QuadraticNumber | MultiquadraticNumber
 
     def __post_init__(self):
         object.__setattr__(self, "x", _coordinate(self.x))
@@ -79,9 +80,9 @@ class AlgebraicPoint(Serializable):
 
 @dataclass(frozen=True)
 class ProjectivePoint(Serializable):
-    x: Fraction | QuadraticNumber
-    y: Fraction | QuadraticNumber
-    w: Fraction | QuadraticNumber = Fraction(1)
+    x: Fraction | QuadraticNumber | MultiquadraticNumber
+    y: Fraction | QuadraticNumber | MultiquadraticNumber
+    w: Fraction | QuadraticNumber | MultiquadraticNumber = Fraction(1)
 
     def __post_init__(self):
         for key, value in zip(("x", "y", "w"), _normalize(self.coordinates)):
@@ -118,9 +119,9 @@ class ProjectivePoint(Serializable):
 
 @dataclass(frozen=True)
 class ProjectiveLine(Serializable):
-    a: Fraction | QuadraticNumber
-    b: Fraction | QuadraticNumber
-    c: Fraction | QuadraticNumber
+    a: Fraction | QuadraticNumber | MultiquadraticNumber
+    b: Fraction | QuadraticNumber | MultiquadraticNumber
+    c: Fraction | QuadraticNumber | MultiquadraticNumber
 
     def __post_init__(self):
         for key, value in zip(("a", "b", "c"), _normalize(self.coordinates)):

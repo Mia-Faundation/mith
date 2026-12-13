@@ -1,5 +1,6 @@
 """Geometry-first arithmetic with exact algebraic certificates."""
 from dataclasses import dataclass
+from functools import total_ordering
 from fractions import Fraction
 from math import isqrt
 from .geometry import Point
@@ -39,9 +40,56 @@ def circular_mod(n, modulus):
     q,r=divmod(n,modulus)
     return CircularResult(r,q,modulus)
 
-@dataclass(frozen=True)
+@total_ordering
+@dataclass(frozen=True, eq=False)
 class Radical:
     radicand: Fraction
+    def _number(self):
+        from .multiquadratic import MultiquadraticNumber
+
+        return MultiquadraticNumber.from_exact(self)
+
+    def __eq__(self, other):
+        if isinstance(other, Radical):
+            other = other._number().exact
+        return self._number().exact == other
+
+    def __hash__(self):
+        return hash(self._number().exact)
+
+    def __lt__(self, other):
+        if isinstance(other, Radical):
+            other = other._number().exact
+        return self._number() < other
+
+    def __add__(self, other):
+        return self._number()+other
+
+    __radd__ = __add__
+
+    def __neg__(self):
+        return -self._number()
+
+    def __sub__(self, other):
+        return self._number()-other
+
+    def __rsub__(self, other):
+        return other-self._number()
+
+    def __mul__(self, other):
+        return self._number()*other
+
+    __rmul__ = __mul__
+
+    def __truediv__(self, other):
+        return self._number()/other
+
+    def __rtruediv__(self, other):
+        return other/self._number()
+
+    def __pow__(self, exponent):
+        return self._number()**exponent
+
     @property
     def exact(self):
         n,d=self.radicand.numerator,self.radicand.denominator
@@ -67,6 +115,10 @@ class Radical:
             return Decimal(lo.numerator)/Decimal(lo.denominator)
 
 def sqrt(n):
+    from .algebraic_geometry import QuadraticNumber
+
+    if isinstance(n, QuadraticNumber):
+        return n.sqrt()
     n=Fraction(n)
     if n<0: raise ValueError('Real square root requires nonnegative input')
     return Radical(n)

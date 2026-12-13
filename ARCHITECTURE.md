@@ -250,11 +250,11 @@ for unsupported degenerate arrangements.
 
 `QuadraticNumber` implements exact arithmetic, equality, hashing, norm,
 conjugation, and ordering within a real quadratic field. Equivalent radical
-scales compare exactly without factoring the radicand. Mixing different
-quadratic fields in one operation can require a higher-degree extension and
-raises an explicit unsupported-operation error.
+scales compare exactly without factoring the radicand. Arithmetic between
+different quadratic fields promotes values to `MultiquadraticNumber`,
+which stores finite sums of rational multiples of square roots.
 
-A rational or compatible quadratic projective line intersects a nonsingular
+A rational or compatible algebraic projective line intersects a nonsingular
 rational conic in zero, one, or two real points. The solver restricts the homogeneous form to a
 line basis and retains the exact quadratic roots, including a point charted
 at parameter infinity. The independent checker uses the dual form and
@@ -270,9 +270,19 @@ available rational or quadratic coordinate field.
 with the conic, and takes the tangents at those contacts. It independently
 checks the polar, the completeness of the contact set, and the tangent
 incidence. It supports external points, points on the conic, interiors with
-no real tangent, and appropriate points at infinity. Conic–conic intersections
-and constructions that require extensions beyond a quadratic field remain
-outside this solver.
+no real tangent, and appropriate points at infinity. Conic–conic intersections and square roots outside the supported
+radical forms remain outside this solver.
+
+### Mixed radical arithmetic
+
+`sqrt(2)+sqrt(3)` and `as_expression("sqrt(2)+sqrt(3)").exact_value`
+produce the same exact value. The representation merges equivalent square
+classes by rational-square tests. Addition, multiplication, powers and
+inversion preserve exact coefficients. Inversion solves a rational
+multiplication matrix within a 32-dimensional square-class budget.
+Ordering uses certified rational intervals with bounded refinement,
+and exact JSON retains the terms. This representation does not solve
+general nested radical equations.
 
 [Desargues and Pappus in coordinates](https://math.ucr.edu/~res/math133/geometrynotes04b.f13.pdf)
 · [Projective geometry and perspective](https://webhomes.maths.ed.ac.uk/cheltsov/pdf/drakakis.pdf)

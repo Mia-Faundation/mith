@@ -5,6 +5,7 @@ from fractions import Fraction
 from .algebraic_geometry import QuadraticNumber
 from .analytic import _roots
 from .geometry_results import WorkedResult
+from .multiquadratic import MultiquadraticNumber
 from .projective import ProjectiveConic, ProjectiveLine, ProjectivePoint, _apply_coordinates, _dot
 from .reasoning import Step
 from .verification import Check, Verification, verify_projective_conic_intersection
@@ -57,7 +58,7 @@ def intersect_projective_conic(conic, line):
     roots = _conic_roots(a, b, c, steps)
     points = []
     for t in roots:
-        exact = QuadraticNumber.from_exact(t)
+        exact = MultiquadraticNumber.from_exact(t).exact
         points.append(ProjectivePoint(*(x+exact*y for x, y in zip(u, v))))
     if not a:
         points.append(ProjectivePoint(*v))
@@ -79,6 +80,8 @@ def _conic_roots(a, b, c, steps):
         return ()
     if not radius2:
         return (center,)
+    if isinstance(radius2, MultiquadraticNumber):
+        raise NotImplementedError("Square roots of general multiquadratic sums are unsupported")
     radius = QuadraticNumber.from_exact(radius2).sqrt()
     return center-radius, center+radius
 
