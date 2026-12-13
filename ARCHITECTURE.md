@@ -155,6 +155,22 @@ the same line. Exact coordinate tests validate the supplied leaves. Search
 returns UNKNOWN if the facts do not provide a shared line within the transfer
 budget. Directed angles and auxiliary constructions are outside this fragment.
 
+## Plane axiom instances
+
+`EuclideanPlane` constructs checked instances of selected incidence, order
+and parallel axioms in the rational Cartesian model. There are witnesses for
+the line through distinct points, distinct points on any line, three
+noncollinear points, extending a nonzero segment past its endpoint, and the
+parallel through a point outside a line. Existence instances carry explicitly
+named hypotheses and witness checks. The line-through-points and Playfair
+instances can also produce a proof that an arbitrary proposed line is
+coincident with the constructed line. This uses the point and line rules in
+the independent geometry checker and accepts proportional line coefficients.
+These are verified instances and proof rules for this model. The interface
+does not claim completeness for Hilbert's full system, including continuity.
+[Hilbert incidence and order reference](https://www.math.uci.edu/~ndonalds/math161/euclid.pdf)
+· [Incidence and the parallel property](https://www.ms.uky.edu/~droyster/courses/fall96/math3181/notes/hyprgeom/node28.html)
+
 ## Current limits
 
 There is no general CAS simplifier, complex root solver, quantified theorem

@@ -59,3 +59,4 @@ from .geometry_deduction import (LineRelation, GeometryProofStep, GeometryDeduct
                                  check_geometry_deduction, prove_line_relation)
 from .geometry_deduction import PointOnLine, CoincidentLines, CollinearPoints
 from .incidence import prove_collinearity_from_facts
+from .plane_axioms import AxiomInstance, EuclideanPlane, PlaneAxiom

@@ -313,3 +313,52 @@ def verify_convex_intersection(result, first, second):
                          Check("completeness", result.vertices == expected, (count,)),
                          Check("relation", result.relation == relation),
                          Check("status", result.status == ("solved" if count else "empty"))))
+
+def verify_plane_axiom(instance):
+    """Check an axiom instance in the rational Cartesian model."""
+    from .geometry import Line, Point, Vector
+    from .plane_axioms import PlaneAxiom
+
+    axiom, inputs, witness = instance.axiom, instance.inputs, instance.answer
+
+    def checks(hypotheses, answer):
+        return Verification((Check("hypotheses", hypotheses),
+                             Check("witness", hypotheses and answer)))
+
+    if axiom in (PlaneAxiom.LINE_THROUGH_POINTS, PlaneAxiom.SEGMENT_EXTENSION):
+        if len(inputs) != 2 or any(not isinstance(p, Point) for p in inputs):
+            return checks(False, False)
+        a, b = inputs
+        if axiom == PlaneAxiom.LINE_THROUGH_POINTS:
+            return checks(a != b, isinstance(witness, Line)
+                          and witness.contains(a) and witness.contains(b))
+        if not isinstance(witness, Point):
+            return checks(a != b, False)
+        u, v = Vector.between(b, a), Vector.between(b, witness)
+        return checks(a != b, u.cross(v) == 0 and u.dot(v) < 0)
+
+    if axiom == PlaneAxiom.POINTS_ON_LINE:
+        if len(inputs) != 1 or not isinstance(inputs[0], Line):
+            return checks(False, False)
+        valid = (isinstance(witness, tuple) and len(witness) == 2
+                 and all(isinstance(p, Point) and inputs[0].contains(p) for p in witness)
+                 and witness[0] != witness[1])
+        return checks(True, valid)
+
+    if axiom == PlaneAxiom.NONCOLLINEAR_FRAME:
+        valid = (isinstance(witness, tuple) and len(witness) == 3
+                 and all(isinstance(p, Point) for p in witness)
+                 and Vector.between(witness[0], witness[1]).cross(
+                     Vector.between(witness[0], witness[2])) != 0)
+        return checks(not inputs, valid)
+
+    if axiom == PlaneAxiom.PLAYFAIR:
+        if (len(inputs) != 2 or not isinstance(inputs[0], Line)
+                or not isinstance(inputs[1], Point)):
+            return checks(False, False)
+        line, point = inputs
+        valid = (isinstance(witness, Line) and witness.contains(point)
+                 and witness.a*line.b == witness.b*line.a)
+        return checks(not line.contains(point), valid)
+
+    return Verification((Check("supported_axiom", False),))

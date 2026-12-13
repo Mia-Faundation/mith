@@ -113,6 +113,22 @@ def _check_rule(step, premises):
         if isinstance(claim, PointOnLine):
             return claim.line.contains(claim.point)
         return isinstance(claim, LineRelation) and _coordinate_fact(claim)
+    if step.rule == "two_points_determine_line" and len(premises) == 4:
+        if not all(isinstance(p, PointOnLine) for p in premises):
+            return False
+        a, b, c, d = premises
+        return (a.point == c.point and b.point == d.point and a.point != b.point
+                and a.line == b.line and c.line == d.line
+                and claim == CoincidentLines(a.line, c.line))
+    if step.rule == "playfair_uniqueness" and len(premises) == 4:
+        first, second, a, b = premises
+        return (isinstance(first, LineRelation) and isinstance(second, LineRelation)
+                and isinstance(a, PointOnLine) and isinstance(b, PointOnLine)
+                and first.relation == second.relation == "parallel"
+                and first.first == second.first and first.second == a.line
+                and second.second == b.line and a.point == b.point
+                and not first.first.contains(a.point)
+                and claim == CoincidentLines(a.line, b.line))
     if step.rule == "parallel_shared_point" and len(premises) == 3:
         parallel, first, second = premises
         return (isinstance(parallel, LineRelation) and parallel.relation == "parallel"
@@ -152,7 +168,7 @@ def check_geometry_deduction(goal, steps):
     proven = []
     for index, step in enumerate(steps):
         if (not isinstance(step, GeometryProofStep) or not isinstance(step.conclusion, GeometryClaim)
-                or len(step.premises) > 3
+                or len(step.premises) > 4
                 or any(type(p) is not int or not 0 <= p < index for p in step.premises)):
             return Verification((Check("premises", False, (index,)),))
         if not _check_rule(step, tuple(proven[p] for p in step.premises)):
