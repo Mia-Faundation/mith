@@ -51,3 +51,4 @@ from .curves import ParametricLine
 from .proof_kernel import ProofStep, IdentityProof, check_identity, prove_identity
 from .array import Array
 from .equations import AffineSolution, LinearEquationResult, solve_equations
+from .segments import Segment, SegmentIntersection, orientation, intersect_segments

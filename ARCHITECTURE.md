@@ -92,6 +92,20 @@ legacy root can still be mutated by code holding that reference.
 | Geometry ↔ optimization constraint | Lines and circles can be represented as real-plane constraints. Automatic strategy selection is implemented for positive-radius circles with affine objectives. Polynomial function extrema on closed rational intervals use the existing calculus engine. |
 | Polynomial ↔ expression | Exact rational univariate coefficients in a declared variable. Lowering a symbolic expression rejects non-polynomial or out-of-budget inputs. |
 
+## Exact segment geometry
+
+`Segment` represents a closed rational segment. Coincident endpoints represent
+a singleton. Its intersection result distinguishes proper crossing, touching,
+overlap, and disjointness. An overlap is represented by its two extreme
+endpoints in lexicographic order. The solver classifies using oriented areas
+and delegates a proper crossing to the existing line solver. Its certificate
+uses an independent parameter-interval calculation. The design takes the
+predicate/construction distinction from [CGAL's segment implementation](https://github.com/CGAL/cgal/blob/main/Intersections_2/include/CGAL/Intersections_2/Segment_2_Segment_2.h)
+and the explicit linear-entity model from [SymPy's geometry source](https://github.com/sympy/sympy/blob/master/sympy/geometry/line.py).
+[AlphaGeometry's deduction source](https://github.com/google-deepmind/alphageometry/blob/main/dd.py)
+is a reference for a future geometry-specific rule search. The current
+identity checker composes checked lemmas independently of the geometry solver.
+
 ## Current limits
 
 There is no general CAS simplifier, complex root solver, quantified theorem

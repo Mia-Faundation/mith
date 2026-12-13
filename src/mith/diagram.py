@@ -7,6 +7,7 @@ from pathlib import Path
 from .analytic import Circle, Locus
 from .geometry import Line, Point, Polygon
 from .triangle import Triangle
+from .segments import Segment
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,8 @@ def draw(objects, *, annotations=True):
             segments.extend(zip(vertices, (*vertices[1:], vertices[0])))
         elif isinstance(obj, (Circle, Locus)):
             circles.append((_xy(obj.center), sqrt(float(obj.radius_squared))))
+        elif isinstance(obj, Segment):
+            segments.append((_xy(obj.start), _xy(obj.end)))
         elif isinstance(obj, Line):
             lines.append(obj)
         elif isinstance(obj, tuple) and len(obj) == 2:

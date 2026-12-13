@@ -180,3 +180,43 @@ def _matches(rows, values, *, homogeneous):
     return (all(type(value) is int or isinstance(value, Fraction) for value in values)
             and all(sum(a*b for a, b in zip(row[:-1], values)) == (0 if homogeneous else row[-1])
                     for row in rows))
+
+def verify_segment_intersection(result, first, second):
+    """Independently use interval parameters to certify the full intersection."""
+    from .geometry import Point, Vector
+
+    a, b, c, d = first.start, first.end, second.start, second.end
+    u, v = Vector.between(a, b), Vector.between(c, d)
+    offset = Vector.between(a, c)
+    cross = u.cross(v)
+    u2, v2 = u.dot(u), v.dot(v)
+
+    def at(t):
+        return Point(a.x+t*u.x, a.y+t*u.y)
+
+    def within(origin, direction, norm2, point):
+        if not norm2:
+            return origin == point
+        w = Vector.between(origin, point)
+        return not w.cross(direction) and 0 <= w.dot(direction) <= norm2
+
+    points, relation = (), "disjoint"
+    if not u2:
+        if within(c, v, v2, a):
+            points, relation = (a,), "touching"
+    elif cross:
+        t, s = offset.cross(v)/cross, offset.cross(u)/cross
+        if 0 <= t <= 1 and 0 <= s <= 1:
+            points = (at(t),)
+            relation = "crossing" if 0 < t < 1 and 0 < s < 1 else "touching"
+    elif not offset.cross(u):
+        start, end = sorted((offset.dot(u)/u2, Vector.between(a, d).dot(u)/u2))
+        lo, hi = max(0, start), min(1, end)
+        if lo == hi:
+            points, relation = (at(lo),), "touching"
+        elif lo < hi:
+            points = tuple(sorted((at(lo), at(hi)), key=lambda point: (point.x, point.y)))
+            relation = "overlapping"
+    return Verification((Check("relation", result.relation == relation, (relation,)),
+                         Check("completeness", result.points == points, points),
+                         Check("status", result.status == ("solved" if points else "empty"))))

@@ -335,6 +335,13 @@ class Circle(Serializable):
 def intersect(*objects):
     from .relations import Equation
 
+    from .segments import Segment, intersect_segments
+
+    if any(isinstance(obj, Segment) for obj in objects):
+        if len(objects) == 2 and all(isinstance(obj, Segment) for obj in objects):
+            return intersect_segments(*objects)
+        raise NotImplementedError("Segment intersections currently require two segments")
+
     def equation(obj):
         if isinstance(obj, (Circle, Locus)):
             return obj.equation()
