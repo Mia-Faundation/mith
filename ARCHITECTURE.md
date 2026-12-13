@@ -204,6 +204,32 @@ and normalized form. Ellipse–line intersections reuse the exact plane
 solver. General conic intersection remains subject to the plane solver's
 existing elimination and substitution limits.
 
+## Classical theorem and construction API
+
+- Triangles use existing exact SSS similarity and congruence. The sine law
+  certificate squares lengths and sines, the cosine law uses dot products,
+  and Ceva and Menelaus use signed side ratios. Ceva additionally checks for
+  a finite point of concurrence. [Directed-ratio reference](https://math.libretexts.org/Bookshelves/Geometry/Modern_Geometry_%28Bishop%29/04%3A_Elementary_Euclidean_Geometry/4.03%3A_Theorems_of_Ceva_and_Menelaus)
+- Circle proofs check directed inscribed and tangent–chord angles modulo π,
+  signed power, and the Ptolemy equality for the input order. The Ptolemy
+  check tests the equality itself, including collinear equality cases. The
+  radical axis returns a line for nonconcentric circles.
+- Classical constructions return perpendicular bisectors, interior angle
+  bisectors, finite harmonic conjugates and triangle auxiliary lines. An
+  interior bisector exposes exact quadratic direction coordinates when a
+  rational Line cannot represent it. A harmonic point at infinity is
+  reported explicitly rather than converted into a finite Point.
+- `constructibility` certifies rational and quadratic constructions and
+  rejects supported Eisenstein irreducible degrees that are not powers of
+  two. Other inputs yield unknown. [Field-degree reference](https://math.colorado.edu/~kearnes/Teaching/Courses/S26/constructible.pdf)
+- Line direction proofs support forward search, backward goal-driven search
+  and shortest emitted certificates within the depth budget. All paths
+  replay the same checked rules. This optimization does not cover
+  arbitrary theorem networks or new auxiliary point discovery.
+- Affine maps now include reflection and rational similarities. Circle
+  inversion maps points, lines and circles exactly. Inverting an infinite
+  line records the missing pole when its supporting image contains it.
+
 ## Current limits
 
 There is no general CAS simplifier, complex root solver, quantified theorem

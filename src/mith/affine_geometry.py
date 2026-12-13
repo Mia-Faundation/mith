@@ -50,6 +50,22 @@ class AffineMap2D(Serializable):
             raise ValueError("Expected an exact rational point on the unit circle")
         return cls(Matrix(((cosine, -sine), (sine, cosine))))
 
+    @classmethod
+    def reflection(cls, line):
+        """Reflect across an arbitrary rational line."""
+        a, b, c = line.a, line.b, line.c
+        norm = a*a+b*b
+        return cls(Matrix(((1-2*a*a/norm, -2*a*b/norm),
+                           (-2*a*b/norm, 1-2*b*b/norm))),
+                   Vector(2*c*a/norm, 2*c*b/norm))
+
+    @classmethod
+    def similarity(cls, factor=1, *, cosine=1, sine=0, offset=Vector(0, 0)):
+        """Compose uniform scaling, rotation and translation."""
+        rotation = cls.rotation(cosine, sine)
+        scaled = rotation @ cls.scale(factor)
+        return cls(scaled.matrix, offset)
+
     def inverse(self):
         (a, b), (c, d) = self.matrix.rows
         det = self.determinant

@@ -1,6 +1,8 @@
 """Bounded deduction and certificate replay for exact plane line directions."""
 from collections import deque
 from dataclasses import dataclass
+from heapq import heappop, heappush
+from itertools import count
 
 from .geometry import Line, Point
 from .serialization import Serializable
@@ -178,12 +180,14 @@ def check_geometry_deduction(goal, steps):
                          Check("conclusion", proven[-1] == goal)))
 
 
-def prove_line_relation(goal, facts, *, max_depth=_MAX_DEPTH):
+def prove_line_relation(goal, facts, *, max_depth=_MAX_DEPTH, strategy="forward"):
     """Search verified direction facts for a shortest proof of a plane line relation."""
     if not isinstance(goal, LineRelation):
         raise TypeError("Expected a LineRelation goal")
     if type(max_depth) is not int or not 1 <= max_depth <= _MAX_DEPTH:
         raise ValueError(f"Expected a depth budget from 1 to {_MAX_DEPTH}")
+    if strategy not in ("forward", "backward", "shortest"):
+        raise ValueError("Expected forward, backward or shortest")
     # Limit the read as well as the search, even for a generator of facts.
     from itertools import islice
 
@@ -198,7 +202,14 @@ def prove_line_relation(goal, facts, *, max_depth=_MAX_DEPTH):
         graph.setdefault(claim.second, []).append((claim, True))
     if goal.first == goal.second and not goal.parity:
         return GeometryDeduction(goal, (GeometryProofStep(goal, "reflexivity"),))
-    return GeometryDeduction(goal, _replay_path(_find_path(goal, graph, max_depth)))
+    if strategy == "backward":
+        path = _find_path(goal.reversed(), graph, max_depth)
+        path = tuple((claim, not reverse) for claim, reverse in reversed(path))
+    elif strategy == "shortest":
+        path = _find_shortest_proof(goal, graph, max_depth)
+    else:
+        path = _find_path(goal, graph, max_depth)
+    return GeometryDeduction(goal, _replay_path(path))
 
 
 def _find_path(goal, graph, max_depth):
@@ -216,6 +227,29 @@ def _find_path(goal, graph, max_depth):
             if state not in visited:
                 visited.add(state)
                 queue.append((*state, (*path, (fact, reverse))))
+    return ()
+
+
+def _find_shortest_proof(goal, graph, max_depth):
+    sequence = count()
+    queue = [(-1, next(sequence), goal.first, 0, ())]
+    best = {(goal.first, 0, 0): -1}
+    while queue:
+        cost, _, line, parity, path = heappop(queue)
+        depth = len(path)
+        if cost != best[line, parity, depth]:
+            continue
+        if (line, parity) == (goal.second, goal.parity):
+            return path
+        if depth >= max_depth:
+            continue
+        for fact, reverse in graph.get(line, ()):
+            target = fact.first if reverse else fact.second
+            direction, total = parity ^ fact.parity, cost+2+int(reverse)
+            key = target, direction, depth+1
+            if key not in best or total < best[key]:
+                best[key] = total
+                heappush(queue, (total, next(sequence), target, direction, (*path, (fact, reverse))))
     return ()
 
 

@@ -304,6 +304,9 @@ class Circle(Serializable):
 
         return self.radius_squared*PI
 
+    def power(self, point):
+        return self.center.distance_squared(point)-self.radius_squared
+
     def contains(self, point):
         return self.center.distance_squared(point) == self.radius_squared
 

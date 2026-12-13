@@ -66,3 +66,11 @@ from .foundations import (AdditionState, NaturalAddition, PolynomialLimit, Polyn
 from .affine_geometry import AffineMap2D
 from .geometry_metrics import convex_hull
 from .ellipse import Ellipse
+from .classical_geometry import (prove_sine_law, prove_cosine_law, prove_ceva, prove_menelaus,
+                                 prove_inscribed_angle, prove_tangent_chord,
+                                 prove_power_of_point, prove_ptolemy)
+from .classical_constructions import (AngleBisector, CircleInversion, InversionImage,
+                                     angle_bisector, harmonic_conjugate,
+                                     perpendicular_bisector, radical_axis)
+from .classical_constructions import auxiliary_lines
+from .constructibility import Constructibility, constructibility
