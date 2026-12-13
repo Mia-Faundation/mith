@@ -103,8 +103,8 @@ uses an independent parameter-interval calculation. The design takes the
 predicate/construction distinction from [CGAL's segment implementation](https://github.com/CGAL/cgal/blob/main/Intersections_2/include/CGAL/Intersections_2/Segment_2_Segment_2.h)
 and the explicit linear-entity model from [SymPy's geometry source](https://github.com/sympy/sympy/blob/master/sympy/geometry/line.py).
 [AlphaGeometry's deduction source](https://github.com/google-deepmind/alphageometry/blob/main/dd.py)
-is a reference for a future geometry-specific rule search. The current
-identity checker composes checked lemmas independently of the geometry solver.
+is a reference for matching geometric facts. The direction proof engine
+now searches checked line facts independently of its certificate checker.
 
 ## Polygon topology and bounded round intersections
 
@@ -135,6 +135,18 @@ hull of contained input vertices and pairwise edge intersections. Closed
 intersection here retains lower-dimensional boundary contacts, which are
 separate from regularized area intersections in the
 [CGAL Boolean operations manual](https://doc.cgal.org/latest/Boolean_set_operations_2/index.html).
+
+## Bounded geometric deduction
+
+`prove_line_relation` searches supplied exact plane line facts. It composes
+parallel and perpendicular directions, including the theorem that two lines
+perpendicular to the same line are parallel. Search operates on line and
+direction parity states and reports UNKNOWN if the supplied facts do not
+yield a proof within the depth budget. The separate checker validates
+coordinate leaves by determinants or dot products and replays reflexivity,
+symmetry and direction composition. Forward or cyclic proof references fail.
+The proof records are machine-readable and serializable. This fragment does
+not model directed angles, incidence or auxiliary constructions.
 
 ## Current limits
 

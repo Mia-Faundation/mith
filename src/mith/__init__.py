@@ -55,3 +55,5 @@ from .segments import Segment, SegmentIntersection, orientation, intersect_segme
 from .topology import PolygonLocation, locate_point
 from .segment_circle import SegmentCircleIntersection, intersect_segment_circle
 from .polygon_intersection import PolygonIntersection, intersect_convex_polygons
+from .geometry_deduction import (LineRelation, GeometryProofStep, GeometryDeduction,
+                                 check_geometry_deduction, prove_line_relation)
