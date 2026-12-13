@@ -2,7 +2,7 @@
 from collections import deque
 from dataclasses import dataclass
 
-from .geometry import Line
+from .geometry import Line, Point
 from .serialization import Serializable
 from .verification import Check, Verification
 
@@ -34,8 +34,46 @@ class LineRelation(Serializable):
 
 
 @dataclass(frozen=True)
+class PointOnLine(Serializable):
+    point: Point
+    line: Line
+
+    def __post_init__(self):
+        if not isinstance(self.point, Point) or not isinstance(self.line, Line):
+            raise TypeError("Incidence requires a Point and a Line")
+
+
+@dataclass(frozen=True)
+class CoincidentLines(Serializable):
+    first: Line
+    second: Line
+
+    def __post_init__(self):
+        if not isinstance(self.first, Line) or not isinstance(self.second, Line):
+            raise TypeError("Coincidence requires two Lines")
+
+
+@dataclass(frozen=True)
+class CollinearPoints(Serializable):
+    first: Point
+    second: Point
+    third: Point
+
+    @property
+    def points(self):
+        return self.first, self.second, self.third
+
+    def __post_init__(self):
+        if any(not isinstance(point, Point) for point in self.points):
+            raise TypeError("Collinearity requires three Points")
+
+
+GeometryClaim = LineRelation | PointOnLine | CoincidentLines | CollinearPoints
+
+
+@dataclass(frozen=True)
 class GeometryProofStep(Serializable):
-    conclusion: LineRelation
+    conclusion: GeometryClaim
     rule: str
     premises: tuple[int, ...] = ()
 
@@ -45,7 +83,7 @@ class GeometryProofStep(Serializable):
 
 @dataclass(frozen=True)
 class GeometryDeduction(Serializable):
-    goal: LineRelation
+    goal: GeometryClaim
     steps: tuple[GeometryProofStep, ...]
 
     def __post_init__(self):
@@ -72,14 +110,36 @@ def _compose(first, second):
 def _check_rule(step, premises):
     claim = step.conclusion
     if step.rule == "coordinates" and not premises:
-        return _coordinate_fact(claim)
+        if isinstance(claim, PointOnLine):
+            return claim.line.contains(claim.point)
+        return isinstance(claim, LineRelation) and _coordinate_fact(claim)
+    if step.rule == "parallel_shared_point" and len(premises) == 3:
+        parallel, first, second = premises
+        return (isinstance(parallel, LineRelation) and parallel.relation == "parallel"
+                and isinstance(first, PointOnLine) and isinstance(second, PointOnLine)
+                and first.point == second.point
+                and (parallel.first, parallel.second) == (first.line, second.line)
+                and claim == CoincidentLines(first.line, second.line))
+    if step.rule == "transfer_incidence" and len(premises) == 2:
+        incidence, coincidence = premises
+        if not isinstance(incidence, PointOnLine) or not isinstance(coincidence, CoincidentLines):
+            return False
+        if incidence.line == coincidence.first:
+            return claim == PointOnLine(incidence.point, coincidence.second)
+        return (incidence.line == coincidence.second
+                and claim == PointOnLine(incidence.point, coincidence.first))
+    if step.rule == "common_line" and len(premises) == 3 and isinstance(claim, CollinearPoints):
+        return (all(isinstance(p, PointOnLine) for p in premises)
+                and len({p.line for p in premises}) == 1
+                and tuple(p.point for p in premises) == claim.points)
     if step.rule == "reflexivity" and not premises:
-        return claim.first == claim.second and claim.relation == "parallel"
+        return isinstance(claim, LineRelation) and claim.first == claim.second and claim.relation == "parallel"
     if step.rule == "symmetry" and len(premises) == 1:
-        return claim == premises[0].reversed()
+        return isinstance(premises[0], LineRelation) and claim == premises[0].reversed()
     if step.rule == "compose_directions" and len(premises) == 2:
         first, second = premises
-        return first.second == second.first and claim == _compose(first, second)
+        return (isinstance(first, LineRelation) and isinstance(second, LineRelation)
+                and first.second == second.first and claim == _compose(first, second))
     return False
 
 
@@ -91,8 +151,8 @@ def check_geometry_deduction(goal, steps):
         return Verification((Check("deduction_budget", False, (_MAX_STEPS,)),))
     proven = []
     for index, step in enumerate(steps):
-        if (not isinstance(step, GeometryProofStep) or not isinstance(step.conclusion, LineRelation)
-                or len(step.premises) > 2
+        if (not isinstance(step, GeometryProofStep) or not isinstance(step.conclusion, GeometryClaim)
+                or len(step.premises) > 3
                 or any(type(p) is not int or not 0 <= p < index for p in step.premises)):
             return Verification((Check("premises", False, (index,)),))
         if not _check_rule(step, tuple(proven[p] for p in step.premises)):

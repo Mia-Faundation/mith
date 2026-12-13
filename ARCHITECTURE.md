@@ -145,8 +145,15 @@ direction parity states and reports UNKNOWN if the supplied facts do not
 yield a proof within the depth budget. The separate checker validates
 coordinate leaves by determinants or dot products and replays reflexivity,
 symmetry and direction composition. Forward or cyclic proof references fail.
-The proof records are machine-readable and serializable. This fragment does
-not model directed angles, incidence or auxiliary constructions.
+The proof records are machine-readable and serializable.
+
+`prove_collinearity_from_facts` uses point-on-line facts and supplied parallel
+relations. If two parallel lines share a witnessed point, a checked rule
+establishes coincidence. Incidence can then transfer along a bounded path of
+coincident lines. A final rule checks the three ordered points are incident to
+the same line. Exact coordinate tests validate the supplied leaves. Search
+returns UNKNOWN if the facts do not provide a shared line within the transfer
+budget. Directed angles and auxiliary constructions are outside this fragment.
 
 ## Current limits
 
