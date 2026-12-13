@@ -28,6 +28,25 @@ class FoundationsTests(unittest.TestCase):
         self.assertEqual(m.prove_identity(m.Equation(m.sin(x), x)).verify().status,
                          m.VerificationStatus.UNKNOWN)
 
+    def test_checked_lemma_chaining(self):
+        x, = m.symbols("x")
+        first, mid, last = x*(x+1), x*x+x, x+x*x
+
+        def lift(a, b):
+            proof = m.prove_identity(m.Equation(a, b))
+            statement = m.Equation(m.sin(a), m.sin(b))
+            return m.IdentityProof(statement, (*proof.steps,
+                                  m.ProofStep(statement, "trig_congruence", (0,))))
+
+        goal = m.Equation(m.sin(first), m.sin(last))
+        one, two = lift(first, mid), lift(last, mid)
+        self.assertEqual(m.prove_identity(goal).verify().status, m.VerificationStatus.UNKNOWN)
+        result = m.prove_identity(goal, lemmas=(one, two))
+        self.assertTrue(result.verify())
+        self.assertEqual(result.steps[-1].rule, "transitivity")
+        with self.assertRaises(ValueError):
+            m.prove_identity(goal, lemmas=(replace(one, derivation=()),))
+
     def test_array_storage_shape_and_numerical_operations(self):
         vector = m.Array([F(1, 2), 2, 3, 4])
         matrix = vector.reshape(2, 2)
