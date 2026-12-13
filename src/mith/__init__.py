@@ -52,3 +52,5 @@ from .proof_kernel import ProofStep, IdentityProof, check_identity, prove_identi
 from .array import Array
 from .equations import AffineSolution, LinearEquationResult, solve_equations
 from .segments import Segment, SegmentIntersection, orientation, intersect_segments
+from .topology import PolygonLocation, locate_point
+from .segment_circle import SegmentCircleIntersection, intersect_segment_circle

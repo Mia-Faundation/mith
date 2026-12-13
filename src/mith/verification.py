@@ -220,3 +220,77 @@ def verify_segment_intersection(result, first, second):
     return Verification((Check("relation", result.relation == relation, (relation,)),
                          Check("completeness", result.points == points, points),
                          Check("status", result.status == ("solved" if points else "empty"))))
+
+def verify_polygon_location(result):
+    """Check a ray-crossing result independently using signed orientations."""
+    from .geometry import Vector
+
+    point = result.point
+    winding = crossings = 0
+    for edge in result.polygon.edges:
+        a, b = edge.start, edge.end
+        p, q = Vector.between(a, point), Vector.between(b, point)
+        signed = p.cross(q)
+        if not signed and p.dot(q) <= 0:
+            return Verification((Check("boundary", result.status == "boundary"),
+                                 Check("crossings", result.crossings is None)))
+        if a.y <= point.y < b.y and signed > 0:
+            winding += 1
+            crossings += 1
+        elif b.y <= point.y < a.y and signed < 0:
+            winding -= 1
+            crossings += 1
+    location = "interior" if winding % 2 else "exterior"
+    return Verification((Check("location", result.status == location, (winding,)),
+                         Check("crossings", result.crossings == crossings, (crossings,))))
+
+def _quadratic_sign(parts):
+    center, sign, square = parts
+    center_sign = (center > 0)-(center < 0)
+    if not sign:
+        return center_sign
+    if not center or sign == center_sign:
+        return sign
+    return sign*((square > center*center)-(square < center*center))
+
+
+def parameter_in_unit_interval(value):
+    parts = quadratic_parts(value)
+    return _quadratic_sign(parts) >= 0 and _quadratic_sign(_affine(parts, -1, 1)) <= 0
+
+
+def verify_segment_circle(result, segment, circle):
+    """Count roots on monotone pieces and verify exact coordinate witnesses."""
+    from .analytic import _zero
+    from .geometry import Vector
+
+    if segment is None or circle is None:
+        return Verification((Check("inputs", False),))
+    start = segment.start
+    v = Vector.between(start, segment.end)
+    r = Vector.between(circle.center, start)
+    a, b, c = v.dot(v), 2*r.dot(v), r.dot(r)-circle.radius_squared
+    expected = 0
+    if a:
+        vertex = -b/(2*a)
+        breaks = (0, vertex, 1) if 0 < vertex < 1 else (0, 1)
+        values = tuple((a*t+b)*t+c for t in breaks)
+        expected = values.count(0)+sum(u*w < 0 for u, w in zip(values, values[1:]))
+    elif not c:
+        expected = 1
+
+    parameters = result.parameters
+    sound = len(parameters) == len(result.points)
+    for t, point in zip(parameters, result.points):
+        param = quadratic_parts(t)
+        sound = (sound and len(point) == 2 and parameter_in_unit_interval(t)
+                 and (_zero((a, b, c), t) if a else param == (0, 0, 0) and not c)
+                 and tuple(map(quadratic_parts, point)) ==
+                 (_affine(param, start.x, v.x), _affine(param, start.y, v.y)))
+    count = len({quadratic_parts(t) for t in parameters})
+    relation = ("secant" if expected == 2 else "disjoint" if not expected
+                else "tangent" if a and b*b == 4*a*c else "one_point")
+    return Verification((Check("soundness", sound),
+                         Check("completeness", sound and count == len(parameters) == expected, (expected,)),
+                         Check("relation", result.relation == relation),
+                         Check("status", result.status == ("solved" if expected else "empty"))))

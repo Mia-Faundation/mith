@@ -106,6 +106,25 @@ and the explicit linear-entity model from [SymPy's geometry source](https://gith
 is a reference for a future geometry-specific rule search. The current
 identity checker composes checked lemmas independently of the geometry solver.
 
+## Polygon topology and bounded round intersections
+
+`Polygon.locate(P)` reports boundary, interior, or exterior with a certificate.
+Point location uses even–odd semantics, including for self-crossing vertex
+sequences. The solver counts exact horizontal-ray crossings; a separate check
+uses signed orientations and a winding count. Horizontal edges and vertex hits
+follow a half-open crossing convention. `Polygon.is_simple()` uses exact edge
+intersections in quadratic time. A repeated vertex or overlap is rejected.
+Shoelace signed area retains its algebraic meaning for nonsimple boundaries.
+The polygon API was informed by [CGAL polygon predicates](https://doc.cgal.org/latest/Polygon/group__PkgPolygon2Functions.html)
+and [JTS's ray crossing source](https://github.com/locationtech/jts/blob/master/modules/core/src/main/java/org/locationtech/jts/algorithm/RayCrossingCounter.java).
+
+`intersect(segment, circle)` substitutes a segment parameter into the circle
+equation and keeps its exact roots on the closed unit interval. The verifier
+counts roots independently by splitting the quadratic into monotone pieces.
+A single retained point can be a tangent or an ordinary circle crossing
+whose other root is outside the segment. A degenerate segment is treated
+as a single point. GeoGebra's [line–conic source](https://sources.debian.org/src/geogebra/3.2.44.0%2Bdfsg1-2/geogebra/kernel/AlgoIntersectLineConic.java) provides a reference for treating path limits explicitly.
+
 ## Current limits
 
 There is no general CAS simplifier, complex root solver, quantified theorem

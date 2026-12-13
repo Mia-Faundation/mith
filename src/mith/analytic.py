@@ -340,7 +340,15 @@ def intersect(*objects):
     if any(isinstance(obj, Segment) for obj in objects):
         if len(objects) == 2 and all(isinstance(obj, Segment) for obj in objects):
             return intersect_segments(*objects)
-        raise NotImplementedError("Segment intersections currently require two segments")
+        if len(objects) == 2:
+            from .segment_circle import intersect_segment_circle
+
+            a, b = objects
+            if isinstance(a, Segment) and isinstance(b, Circle):
+                return intersect_segment_circle(a, b)
+            if isinstance(a, Circle) and isinstance(b, Segment):
+                return intersect_segment_circle(b, a)
+        raise NotImplementedError("Segment intersections support another Segment or a Circle")
 
     def equation(obj):
         if isinstance(obj, (Circle, Locus)):

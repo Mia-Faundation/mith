@@ -54,6 +54,27 @@ class Polygon(Serializable):
         object.__setattr__(self, "vertices", vertices)
 
     @property
+    def edges(self):
+        from .segments import Segment
+
+        return tuple(Segment(a, b) for a, b in zip(
+            self.vertices, (*self.vertices[1:], self.vertices[0])))
+
+    def locate(self, point):
+        from .topology import locate_point
+
+        return locate_point(self, point)
+
+    def contains(self, point, *, include_boundary=True):
+        location = self.locate(point).status
+        return location == "interior" or (include_boundary and location == "boundary")
+
+    def is_simple(self):
+        from .topology import is_simple
+
+        return is_simple(self)
+
+    @property
     def signed_area(self):
         return sum(a.x*b.y-a.y*b.x
                    for a, b in zip(self.vertices, (*self.vertices[1:], self.vertices[0])))/2

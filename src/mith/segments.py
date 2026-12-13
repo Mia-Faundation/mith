@@ -29,7 +29,9 @@ class Segment(Serializable):
                 and min(a.y, b.y) <= point.y <= max(a.y, b.y))
 
     def intersect(self, other):
-        return intersect_segments(self, other)
+        from .analytic import intersect
+
+        return intersect(self, other)
 
 
 @dataclass(frozen=True)
