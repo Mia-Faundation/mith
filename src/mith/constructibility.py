@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from math import gcd, lcm
 
+from .algebraic_geometry import QuadraticNumber
 from .analytic import Circle
 from .geometry import Line, Point
 from .hybrid import Radical
@@ -43,9 +44,9 @@ def _eisenstein_prime(polynomial):
 def _classify(value):
     if type(value) is int or isinstance(value, (Fraction, Point, Line)):
         return "constructible", Step("유리수 작도", "유리수 사칙연산으로 좌표나 직선의 계수를 구성한다.")
-    if isinstance(value, (QuadraticRoot, Radical, Circle)):
+    if isinstance(value, (QuadraticRoot, QuadraticNumber, Radical, Circle)):
         radicand = value.radius_squared if isinstance(value, Circle) else value.radicand
-        exact_terms = (value.center, value.scale) if isinstance(value, QuadraticRoot) else ()
+        exact_terms = (value.center, value.scale) if isinstance(value, (QuadraticRoot, QuadraticNumber)) else ()
         if (isinstance(radicand, (int, Fraction)) and radicand >= 0
                 and all(isinstance(term, (int, Fraction)) for term in exact_terms)):
             return "constructible", Step("제곱근 작도", "유리수 사칙연산과 실수 제곱근으로 구성한다.")

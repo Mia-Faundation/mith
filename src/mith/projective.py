@@ -2,13 +2,24 @@
 from dataclasses import dataclass
 from fractions import Fraction
 
+from .algebraic_geometry import QuadraticNumber
 from .geometry import Line, Point
 from .linalg import Matrix, row_reduce
 from .serialization import Serializable
 
 
+def _coordinate(value):
+    if isinstance(value, str):
+        return Fraction(value)
+    return QuadraticNumber.from_exact(value).exact
+
+
+def _apply_coordinates(matrix, coordinates):
+    return tuple(_dot(row, coordinates) for row in matrix.rows)
+
+
 def _normalize(values):
-    values = tuple(map(Fraction, values))
+    values = tuple(_coordinate(value) for value in values)
     pivot = next((v for v in values if v), None)
     if pivot is None:
         raise ValueError("A homogeneous object cannot have all-zero coordinates")
@@ -48,10 +59,29 @@ def _matrix3(matrix):
 
 
 @dataclass(frozen=True)
+class AlgebraicPoint(Serializable):
+    """An affine point with exact rational or quadratic coordinates."""
+    x: Fraction | QuadraticNumber
+    y: Fraction | QuadraticNumber
+
+    def __post_init__(self):
+        object.__setattr__(self, "x", _coordinate(self.x))
+        object.__setattr__(self, "y", _coordinate(self.y))
+
+
+    def distance_squared(self, other):
+        x, y = self.x-other.x, self.y-other.y
+        return x*x+y*y
+
+    def midpoint(self, other):
+        return AlgebraicPoint((self.x+other.x)/2, (self.y+other.y)/2)
+
+
+@dataclass(frozen=True)
 class ProjectivePoint(Serializable):
-    x: Fraction
-    y: Fraction
-    w: Fraction = Fraction(1)
+    x: Fraction | QuadraticNumber
+    y: Fraction | QuadraticNumber
+    w: Fraction | QuadraticNumber = Fraction(1)
 
     def __post_init__(self):
         for key, value in zip(("x", "y", "w"), _normalize(self.coordinates)):
@@ -67,12 +97,17 @@ class ProjectivePoint(Serializable):
 
     @classmethod
     def from_affine(cls, point):
-        return cls(point.x, point.y)
+        if isinstance(point, (Point, AlgebraicPoint)):
+            return cls(point.x, point.y)
+        if isinstance(point, tuple) and len(point) == 2:
+            return cls(*point)
+        raise TypeError("Expected an affine point or coordinate pair")
 
     def to_affine(self):
         if self.at_infinity:
             raise ValueError("A point at infinity has no affine coordinates")
-        return Point(self.x/self.w, self.y/self.w)
+        x, y = self.x/self.w, self.y/self.w
+        return Point(x, y) if isinstance(x, Fraction) and isinstance(y, Fraction) else AlgebraicPoint(x, y)
 
     def join(self, other):
         return ProjectiveLine(*_cross(self.coordinates, other.coordinates))
@@ -83,9 +118,9 @@ class ProjectivePoint(Serializable):
 
 @dataclass(frozen=True)
 class ProjectiveLine(Serializable):
-    a: Fraction
-    b: Fraction
-    c: Fraction
+    a: Fraction | QuadraticNumber
+    b: Fraction | QuadraticNumber
+    c: Fraction | QuadraticNumber
 
     def __post_init__(self):
         for key, value in zip(("a", "b", "c"), _normalize(self.coordinates)):
@@ -102,6 +137,8 @@ class ProjectiveLine(Serializable):
     def to_affine(self):
         if not (self.a or self.b):
             raise ValueError("The line at infinity has no affine equation")
+        if not all(isinstance(v, Fraction) for v in self.coordinates):
+            raise NotImplementedError("Use the projective line to retain algebraic coefficients")
         return Line(self.a, self.b, -self.c)
 
     def contains(self, point):
@@ -132,22 +169,36 @@ class ProjectiveConic(Serializable):
         a, b, c, d, e, f = plane_coefficients(equation.residual)
         return cls(Matrix(((2*a, b, d), (b, 2*c, e), (d, e, 2*f))))
 
+    def to_equation(self):
+        """Dehomogenize the conic in the affine chart w=1."""
+        from .expression import Symbol
+        from .relations import Equation
+
+        x, y = Symbol("x"), Symbol("y")
+        (a, b, d), (_, c, e), (_, _, f) = self.matrix.rows
+        return Equation(a*x*x+2*b*x*y+c*y*y+2*d*x+2*e*y+f, 0)
+
     def contains(self, point):
         v = point.coordinates
-        return _dot(v, self.matrix.apply(v)) == 0
+        return _dot(v, _apply_coordinates(self.matrix, v)) == 0
 
     def polar(self, point):
         """Return the polar line of any projective point."""
-        return ProjectiveLine(*self.matrix.apply(point.coordinates))
+        return ProjectiveLine(*_apply_coordinates(self.matrix, point.coordinates))
 
     def pole(self, line):
         """Return the pole of a projective line."""
-        return ProjectivePoint(*_inverse(self.matrix).apply(line.coordinates))
+        return ProjectivePoint(*_apply_coordinates(_inverse(self.matrix), line.coordinates))
 
     def tangent_at(self, point):
         if not self.contains(point):
             raise ValueError("The tangent point must lie on the conic")
         return self.polar(point)
+
+    def intersect(self, line):
+        from .projective_intersection import intersect_projective_conic
+
+        return intersect_projective_conic(self, line)
 
     def dual(self):
         return ProjectiveConic(_inverse(self.matrix))
@@ -171,11 +222,11 @@ class Homography2D(Serializable):
 
     def __call__(self, obj):
         if isinstance(obj, ProjectivePoint):
-            return ProjectivePoint(*self.matrix.apply(obj.coordinates))
+            return ProjectivePoint(*_apply_coordinates(self.matrix, obj.coordinates))
         inverse = _inverse(self.matrix)
         inverse_transpose = _transpose(inverse)
         if isinstance(obj, ProjectiveLine):
-            return ProjectiveLine(*inverse_transpose.apply(obj.coordinates))
+            return ProjectiveLine(*_apply_coordinates(inverse_transpose, obj.coordinates))
         if isinstance(obj, ProjectiveConic):
             return ProjectiveConic(inverse_transpose @ obj.matrix @ inverse)
         raise TypeError("Homography expects a projective point, line or conic")

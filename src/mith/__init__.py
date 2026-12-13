@@ -77,3 +77,6 @@ from .constructibility import Constructibility, constructibility
 from .projective import (ProjectivePoint, ProjectiveLine, ProjectiveConic, Homography2D,
                          cross_ratio, projective_harmonic_conjugate)
 from .projective_theorems import prove_pascal, prove_brianchon, prove_pappus, prove_desargues, prove_la_hire
+from .algebraic_geometry import QuadraticNumber
+from .projective import AlgebraicPoint
+from .projective_intersection import ProjectiveConicIntersection, intersect_projective_conic

@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from fractions import Fraction
 
+from .algebraic_geometry import QuadraticNumber
 from .conics import AlgebraicCoordinate
 from .hybrid import Radical
 from .quadratic import QuadraticRoot
@@ -10,7 +11,7 @@ from .serialization import Serializable
 
 Integer = int
 Rational = Fraction
-Real = Integer | Rational | RealRoot | QuadraticRoot | AlgebraicCoordinate | Radical
+Real = Integer | Rational | RealRoot | QuadraticRoot | QuadraticNumber | AlgebraicCoordinate | Radical
 
 
 @dataclass(frozen=True)
@@ -81,7 +82,7 @@ def approximate(value, *, digits=12):
     if isinstance(value, (int, Fraction)):
         exact = Fraction(value)
         return Approximation(exact, exact, digits)
-    if not isinstance(value, (RealRoot, QuadraticRoot, AlgebraicCoordinate, Radical)):
+    if not isinstance(value, (RealRoot, QuadraticRoot, QuadraticNumber, AlgebraicCoordinate, Radical)):
         raise NotImplementedError("Certified bounds are unavailable for this scalar")
     for precision in range(digits, 81):
         lo, hi = value.bounds(precision)

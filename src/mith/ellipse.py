@@ -32,6 +32,12 @@ class Ellipse(Serializable):
         x, y = Symbol("x")-self.center.x, Symbol("y")-self.center.y
         return Equation(self.a*x*x+self.b*x*y+self.c*y*y, 1)
 
+    def to_projective(self):
+        """Embed this conic in the projective plane."""
+        from .projective import ProjectiveConic
+
+        return ProjectiveConic.from_equation(self.to_equation())
+
     def intersect(self, other):
         from .analytic import intersect
 

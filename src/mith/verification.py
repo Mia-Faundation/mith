@@ -362,3 +362,22 @@ def verify_plane_axiom(instance):
         return checks(not line.contains(point), valid)
 
     return Verification((Check("supported_axiom", False),))
+
+def verify_projective_conic_intersection(result):
+    """Verify point incidence and count intersections using the dual form."""
+    from .projective import ProjectivePoint, _cross, _dot, _inverse
+
+    matrix = result.conic.matrix
+    line = result.line.coordinates
+    determinant = _dot(matrix.rows[0], _cross(*matrix.rows[1:]))
+    dual_value = _dot(line, _inverse(matrix).apply(line))
+    discriminant_sign = -determinant*dual_value
+    expected = 0 if discriminant_sign < 0 else 1 if not discriminant_sign else 2
+    sound = all(isinstance(point, ProjectivePoint) and result.line.contains(point)
+                and result.conic.contains(point) for point in result.points)
+    complete = sound and len(result.points) == len(set(result.points)) == expected
+    relation = ("disjoint", "tangent", "secant")[expected]
+    return Verification((Check("incidence", sound),
+                         Check("completeness", complete, (expected,)),
+                         Check("dual_classification", result.relation == relation
+                               and result.status == ("solved" if expected else "empty"))))

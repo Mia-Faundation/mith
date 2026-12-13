@@ -80,6 +80,12 @@ class AffineMap2D(Serializable):
         return AffineMap2D(self.matrix @ other.matrix, Vector(x+self.offset.x, y+self.offset.y))
 
     def __call__(self, obj):
+        from .projective import AlgebraicPoint
+
+        if isinstance(obj, AlgebraicPoint):
+            (a, b), (c, d) = self.matrix.rows
+            return AlgebraicPoint(a*obj.x+b*obj.y+self.offset.x,
+                                  c*obj.x+d*obj.y+self.offset.y)
         if isinstance(obj, Point):
             x, y = self.matrix.apply((obj.x, obj.y))
             return Point(x+self.offset.x, y+self.offset.y)

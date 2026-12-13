@@ -316,6 +316,12 @@ class Circle(Serializable):
         a, b = point.x-self.center.x, point.y-self.center.y
         return Line(a, b, a*point.x+b*point.y)
 
+    def to_projective(self):
+        """Embed this conic in the projective plane."""
+        from .projective import ProjectiveConic
+
+        return ProjectiveConic.from_equation(self.to_equation())
+
     def intersect(self, other):
         return intersect(self, other)
 

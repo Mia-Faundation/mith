@@ -230,7 +230,7 @@ existing elimination and substitution limits.
   inversion maps points, lines and circles exactly. Inverting an infinite
   line records the missing pole when its supporting image contains it.
 
-## Rational projective geometry
+## Exact projective geometry
 
 The projective plane normalizes nonzero rational homogeneous triples and
 keeps points at infinity as first-class objects. Point joins and line meets
@@ -244,8 +244,27 @@ supports dual conics, poles, polars and tangents. Exact cross ratios and
 harmonic conjugates handle points at infinity. Pascal, Brianchon, Pappus,
 Desargues and La Hire certificates keep their constructed witnesses and
 replay homogeneous incidence and determinant checks. They return unknown
-for unsupported degenerate arrangements. General projective intersections
-whose coordinates are algebraic beyond rationals are outside this layer.
+for unsupported degenerate arrangements.
+
+### Reusable quadratic intersections
+
+`QuadraticNumber` implements exact arithmetic, equality, hashing, norm,
+conjugation, and ordering within a real quadratic field. Equivalent radical
+scales compare exactly without factoring the radicand. Mixing different
+quadratic fields in one operation can require a higher-degree extension and
+raises an explicit unsupported-operation error.
+
+A rational projective line intersects a nonsingular rational conic in zero,
+one, or two real points. The solver restricts the homogeneous form to a
+line basis and retains the exact quadratic roots, including a point charted
+at parameter infinity. The independent checker uses the dual form and
+determinant to count the points, then checks their incidence and uniqueness.
+Quadratic points can be reused in line joins, line meets, incidence, poles,
+polars and rational homographies. Affine conversion returns an
+`AlgebraicPoint` when a rational `Point` cannot represent the result.
+Affine circles and ellipses have a `to_projective()` bridge. Conic–conic
+intersection and conic intersections with arbitrary algebraic lines remain
+outside this solver.
 
 [Desargues and Pappus in coordinates](https://math.ucr.edu/~res/math133/geometrynotes04b.f13.pdf)
 · [Projective geometry and perspective](https://webhomes.maths.ed.ac.uk/cheltsov/pdf/drakakis.pdf)
