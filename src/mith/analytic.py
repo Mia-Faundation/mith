@@ -333,6 +333,7 @@ class Circle(Serializable):
 
 
 def intersect(*objects):
+    from .ellipse import Ellipse
     from .relations import Equation
 
     from .segments import Segment, intersect_segments
@@ -358,6 +359,8 @@ def intersect(*objects):
     def equation(obj):
         if isinstance(obj, (Circle, Locus)):
             return obj.equation()
+        if isinstance(obj, Ellipse):
+            return obj.to_equation()
         if isinstance(obj, (str, Equation)):
             return obj
         if isinstance(obj, Line):

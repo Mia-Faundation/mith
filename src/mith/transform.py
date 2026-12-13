@@ -22,7 +22,7 @@ def plane_coefficients(expression):
 
 
 def geometry(equation):
-    """Recognize real rational lines and circles, including a singleton circle."""
+    """Recognize real rational lines and positive-definite conics."""
     a, b, c, d, e, f = plane_coefficients(equation.residual)
     if not (a or b or c) and (d or e):
         scale = d or e
@@ -37,18 +37,32 @@ def geometry(equation):
             if not isinstance(radius, Fraction):
                 radius = QuadraticRoot(Fraction(0), Fraction(1), radius2)
             return Circle(Point(x, y), radius)
-    raise NotImplementedError("This equation does not describe a recognized line or nonempty circle")
+    determinant = 4*a*c-b*b
+    if determinant > 0:
+        x, y = (b*e-2*c*d)/determinant, (b*d-2*a*e)/determinant
+        scale = -f-(d*x+e*y)/2
+        if not scale:
+            return Locus(Point(x, y), Fraction(0))
+        if a/scale > 0:
+            from .ellipse import Ellipse
+
+            return Ellipse(Point(x, y), a/scale, b/scale, c/scale)
+    raise NotImplementedError("This equation does not describe a recognized nonempty line or ellipse")
 
 
 def equation_of(geometry_object):
-    """Construct an exact implicit equation for a line or circle."""
+    """Construct an exact implicit equation for a line, circle or ellipse."""
+    from .ellipse import Ellipse
+
+    if isinstance(geometry_object, Ellipse):
+        return geometry_object.to_equation()
     x, y = Symbol("x"), Symbol("y")
     if isinstance(geometry_object, Line):
         return Equation(geometry_object.a*x+geometry_object.b*y, geometry_object.c)
     if isinstance(geometry_object, (Circle, Locus)):
         center = geometry_object.center
         return Equation((x-center.x)**2+(y-center.y)**2, geometry_object.radius_squared)
-    raise NotImplementedError("Implicit geometry conversion supports lines and circles")
+    raise NotImplementedError("Implicit geometry conversion supports lines, circles and ellipses")
 
 
 def constraint_of(geometry_object):

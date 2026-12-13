@@ -74,6 +74,22 @@ class Polygon(Serializable):
 
         return intersect_convex_polygons(self, other)
 
+    @property
+    def area(self):
+        if not self.is_simple():
+            raise ValueError("Area requires a simple polygon")
+        return abs(self.signed_area)
+
+    def centroid(self):
+        from .geometry_metrics import polygon_centroid
+
+        return polygon_centroid(self)
+
+    def distance_squared(self, point, *, boundary_only=False):
+        from .geometry_metrics import polygon_distance_squared
+
+        return polygon_distance_squared(self, point, boundary_only=boundary_only)
+
     def is_simple(self):
         from .topology import is_simple
 

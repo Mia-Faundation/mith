@@ -28,6 +28,18 @@ class Segment(Serializable):
                 and min(a.x, b.x) <= point.x <= max(a.x, b.x)
                 and min(a.y, b.y) <= point.y <= max(a.y, b.y))
 
+    @property
+    def length_squared(self):
+        return self.start.distance_squared(self.end)
+
+    def closest_point(self, point):
+        from .geometry_metrics import closest_on_segment
+
+        return closest_on_segment(self, point)
+
+    def distance_squared(self, point):
+        return self.closest_point(point).distance_squared(point)
+
     def intersect(self, other):
         from .analytic import intersect
 

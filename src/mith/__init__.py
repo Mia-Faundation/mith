@@ -63,3 +63,6 @@ from .plane_axioms import AxiomInstance, EuclideanPlane, PlaneAxiom
 from .foundations import (AdditionState, NaturalAddition, PolynomialLimit, PolynomialDerivative,
                           PolynomialIntegral, prove_natural_addition, prove_polynomial_limit,
                           prove_polynomial_derivative, prove_polynomial_integral)
+from .affine_geometry import AffineMap2D
+from .geometry_metrics import convex_hull
+from .ellipse import Ellipse

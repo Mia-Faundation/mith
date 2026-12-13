@@ -187,6 +187,23 @@ calculus as mathematical theorems. It does not derive real analysis from the
 natural number recursion rules. Certificates cover limits and derivatives
 through degree 24 and definite integrals through degree 23.
 
+## Rational geometry utilities and affine maps
+
+`convex_hull` returns a polygon, segment, point or None as appropriate.
+`Segment.closest_point` clamps exact orthogonal projection to the closed
+segment. Polygon area and area centroid require a simple boundary. Polygon
+squared distance distinguishes a closed region from just its boundary.
+
+`AffineMap2D` composes and inverts rational invertible plane maps. It acts
+directly on points, vectors, segments, lines, triangles, and polygons. For a
+circle, a similarity returns a circle with its exact new radius. Other
+invertible affine maps return the exact implicit image equation, obtained
+by substituting inverse coordinates. `Equation.geometry()` recognizes
+nonempty positive-definite forms as ellipses, with exact rational center
+and normalized form. Ellipse–line intersections reuse the exact plane
+solver. General conic intersection remains subject to the plane solver's
+existing elimination and substitution limits.
+
 ## Current limits
 
 There is no general CAS simplifier, complex root solver, quantified theorem
