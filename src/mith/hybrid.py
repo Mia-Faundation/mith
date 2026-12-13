@@ -117,8 +117,17 @@ class Radical:
 def sqrt(n):
     from .algebraic_geometry import QuadraticNumber
 
+    from .algebraic_real import AlgebraicReal, nth_root
+
     if isinstance(n, QuadraticNumber):
-        return n.sqrt()
+        try:
+            return n.sqrt()
+        except NotImplementedError:
+            return nth_root(n, 2)
+    from .multiquadratic import MultiquadraticNumber
+
+    if isinstance(n, (AlgebraicReal, MultiquadraticNumber)):
+        return nth_root(n, 2)
     n=Fraction(n)
     if n<0: raise ValueError('Real square root requires nonnegative input')
     return Radical(n)

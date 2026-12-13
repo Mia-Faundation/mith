@@ -287,6 +287,27 @@ general nested radical equations.
 [Desargues and Pappus in coordinates](https://math.ucr.edu/~res/math133/geometrynotes04b.f13.pdf)
 · [Projective geometry and perspective](https://webhomes.maths.ed.ac.uk/cheltsov/pdf/drakakis.pdf)
 
+## Exact algebraic reals, complex numbers and residue domains
+
+An `AlgebraicReal` stores a defining rational polynomial and an open
+rational interval whose unique root is checked by Sturm counting.
+`algebraic_root` selects that root by sorted index, and `nth_root` selects
+the principal real radical. For sums and products the solver interpolates
+an exact resultant and isolates the answer using bounds on its operands.
+Powers reduce the polynomial calculation modulo the defining polynomial
+before isolating the image. Equivalent representations compare with a
+polynomial GCD and intersected root intervals. A defining polynomial is
+not required to be minimal, so these values are intentionally unhashable.
+Degree and refinement budgets bound unsupported operations explicitly.
+
+`AlgebraicComplex` pairs supported exact real values and provides
+conjugation, norm squared, arithmetic and integer powers. The exported
+`I` is the exact imaginary unit. `ModularRing(n)` embeds integers and
+fractions with invertible denominators in Z/nZ. `GF(p)` verifies primality
+before constructing the prime field for p below 2**64. Residue operations
+reject different moduli and division by a nonunit. Nonprime finite field
+extensions are outside this API.
+
 ## Current limits
 
 There is no general CAS simplifier, complex root solver, quantified theorem

@@ -44,6 +44,29 @@ class OracleTests(unittest.TestCase):
                 expected = u*center[0]+v*center[1]+radius*sp.sqrt(u*u+v*v)
                 self.assertEqual(sp.simplify(answer-expected), 0)
 
+    @unittest.skipUnless(find_spec("sympy"), "SymPy is an optional test oracle")
+    def test_sympy_general_algebraic_arithmetic(self):
+        import sympy as sp
+
+        alpha = m.nth_root(2, 3)
+        beta = m.algebraic_root("x^2-3", 1)
+        exact_alpha, exact_beta = sp.real_root(2, 3), sp.sqrt(3)
+        symbol = sp.Symbol("t")
+        for value, expected in ((alpha+beta, exact_alpha+exact_beta),
+                                (alpha*beta, exact_alpha*exact_beta),
+                                (alpha/beta, exact_alpha/exact_beta)):
+            with self.subTest(env=ENV, expected=expected):
+                self.assertTrue(value.verify())
+                polynomial = sp.Poly(sum(sp.Rational(c.numerator, c.denominator)*symbol**i
+                                         for i, c in enumerate(value.coefficients)), symbol)
+                minimal = sp.Poly(sp.minimal_polynomial(expected, symbol), symbol)
+                self.assertTrue(polynomial.rem(minimal).is_zero)
+                lower, upper = value.bounds(30)
+                lo = sp.Rational(lower.numerator, lower.denominator)
+                hi = sp.Rational(upper.numerator, upper.denominator)
+                self.assertLess(lo, expected.evalf(50))
+                self.assertGreater(hi, expected.evalf(50))
+
     @unittest.skipUnless(find_spec("numpy") and find_spec("scipy"), "NumPy and SciPy are optional")
     def test_numpy_matrix_and_scipy_optimization(self):
         import numpy as np

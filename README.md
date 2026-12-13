@@ -46,6 +46,22 @@ assert 1/value == m.sqrt(3) - m.sqrt(2)
 assert m.as_expression("sqrt(2) + sqrt(3)").exact_value == value
 ```
 
+## Algebraic real, complex, and modular arithmetic
+
+```python
+import mith as m
+
+a = m.nth_root(2, 3)
+assert a**3 == 2 and a.verify()
+assert m.sqrt(a)**6 == 2
+
+z = m.sqrt(2) + m.I*m.sqrt(3)
+assert z*z.conjugate() == 5
+
+field = m.GF(7)
+assert field(3)/field(2) == field(5)
+```
+
 ## Check an identity, solve a system, and work with arrays
 
 ```python

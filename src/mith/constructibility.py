@@ -4,6 +4,7 @@ from fractions import Fraction
 from math import gcd, lcm
 
 from .algebraic_geometry import QuadraticNumber
+from .algebraic_real import AlgebraicReal
 from .analytic import Circle
 from .geometry import Line, Point
 from .hybrid import Radical
@@ -54,6 +55,8 @@ def _classify(value):
                 and all(isinstance(term, (int, Fraction)) for term in exact_terms)):
             return "constructible", Step("제곱근 작도", "유리수 사칙연산과 실수 제곱근으로 구성한다.")
         return "unknown", Step("지원 범위", "비음수 유리수 피제곱근이 필요하다.")
+    if isinstance(value, AlgebraicReal):
+        return _classify(value._root)
     if isinstance(value, RealRoot):
         if value.rational_value() is not None:
             return "constructible", Step("유리근", "인증 구간에서 정확한 유리근을 찾았다.")

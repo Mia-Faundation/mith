@@ -99,16 +99,22 @@ def _resultant(a, b):
     return F(0)
 
 
-def _critical_values(f, derivative):
-    # Interpolate Res_x(f'(x), f(x)-t) at degree(f')+1 integers.
-    degree = len(derivative.coefficients)-1
+def _interpolate_integer_samples(samples):
+    """Interpolate values sampled at consecutive nonnegative integers."""
     result, basis = ZERO, Polynomial([1])
-    for i in range(degree+1):
-        value = _resultant(derivative, f+Polynomial([-i]))
+    for i, value in enumerate(samples):
         correction = (value-result(i))/basis(i)
         result += Polynomial([correction])*basis
         basis *= Polynomial([-i, 1])
     return result
+
+
+def _critical_values(f, derivative):
+    # Res_x(f'(x), f(x)-t) has degree at most degree(f').
+    return _interpolate_integer_samples(
+        _resultant(derivative, f+Polynomial([-i]))
+        for i in range(len(derivative.coefficients))
+    )
 
 
 def _value_index(value, candidates):

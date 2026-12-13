@@ -82,3 +82,6 @@ from .projective import AlgebraicPoint
 from .projective_intersection import (ProjectiveConicIntersection, ProjectiveTangents,
                                       intersect_projective_conic, projective_tangents)
 from .multiquadratic import MultiquadraticNumber
+from .algebraic_real import AlgebraicReal, algebraic_root, nth_root
+from .algebraic_complex import AlgebraicComplex, I
+from .finite import GF, ModularRing, Residue
