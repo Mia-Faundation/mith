@@ -1,0 +1,182 @@
+"""Independent certificates for supported equation and optimization results."""
+from dataclasses import dataclass, field
+from enum import Enum
+from fractions import Fraction
+
+from .serialization import Serializable
+
+
+class VerificationStatus(str, Enum):
+    VERIFIED = "VERIFIED"
+    FAILED = "FAILED"
+    PARTIAL = "PARTIAL"
+    UNKNOWN = "UNKNOWN"
+
+
+@dataclass(frozen=True)
+class Check(Serializable):
+    kind: str
+    passed: bool | None
+    evidence: tuple = ()
+
+
+@dataclass(frozen=True)
+class Verification(Serializable):
+    checks: tuple[Check, ...]
+
+    status: VerificationStatus = field(init=False)
+
+    def __post_init__(self):
+        results = tuple(check.passed for check in self.checks)
+        if False in results:
+            status = VerificationStatus.FAILED
+        elif not results or all(result is None for result in results):
+            status = VerificationStatus.UNKNOWN
+        else:
+            status = VerificationStatus.PARTIAL if None in results else VerificationStatus.VERIFIED
+        object.__setattr__(self, "status", status)
+
+    def __bool__(self):
+        return self.status == VerificationStatus.VERIFIED
+
+
+def verify_real_set(solution, polynomial, digits):
+    """Count roots independently of solver subdivision and check witnesses."""
+    from .real_roots import RealRoot, ZERO, _chain, _tolerance, _variations
+
+    domain = solution.space.field == "real" and len(solution.space.variables) == 1
+    if polynomial == ZERO:
+        return Verification((Check("domain", domain), Check("completeness", solution.elements is None)))
+    chain = _chain(polynomial)
+    bound = 2+max((abs(c/polynomial.coefficients[-1]) for c in polynomial.coefficients[:-1]), default=0)
+    expected = _variations(chain, -bound)-_variations(chain, bound)
+    if solution.elements is None:
+        return Verification((Check("domain", domain), Check("completeness", False, (expected,))))
+    previous = None
+    valid = True
+    precision = True
+    for root in solution.elements:
+        if not isinstance(root, RealRoot) or not root.lower < root.upper:
+            valid = False
+            break
+        valid = (valid and (previous is None or previous <= root.lower)
+                 and polynomial(root.lower) != 0 and polynomial(root.upper) != 0
+                 and _variations(chain, root.lower)-_variations(chain, root.upper) == 1
+                 and root.is_root_of(root.polynomial) and root.is_root_of(polynomial))
+        precision = precision and root.upper-root.lower <= _tolerance(digits)
+        previous = root.upper
+    return Verification((Check("domain", domain), Check("soundness", valid),
+                         Check("completeness", valid and len(solution.elements) == expected, (expected,)),
+                         Check("enclosure_width", precision, (digits,))))
+
+
+def quadratic_parts(value):
+    """Return rational center, sign of the radical term, and its square."""
+    from .hybrid import sqrt
+    from .quadratic import QuadraticRoot
+
+    if isinstance(value, QuadraticRoot):
+        q = value.scale**2*value.radicand
+        sign = (value.scale > 0)-(value.scale < 0)
+        if isinstance(root := sqrt(q).exact, Fraction):
+            return value.center+sign*root, 0, Fraction(0)
+        return value.center, sign, q
+    return Fraction(value), 0, Fraction(0)
+
+
+def _affine(parts, offset, scale):
+    center, sign, square = parts
+    direction = (scale > 0)-(scale < 0)
+    return offset+scale*center, direction*sign, scale**2*square
+
+
+def verify_circle_optimum(circle, objective, goal, answer, points):
+    """Check the sharp global bound and exact equality conditions."""
+    u, v, w = objective
+    x, y, radius2 = circle.center.x, circle.center.y, circle.radius_squared
+    baseline = u*x+v*y+w
+    norm2 = u*u+v*v
+    direction = {"max": 1, "min": -1}.get(goal)
+    if direction is None:
+        return Verification((Check("goal", False),))
+    if not norm2:
+        return Verification((Check("completeness", not points),
+                             Check("global_bound", quadratic_parts(answer) == (baseline, 0, 0))))
+    deviation = _affine(quadratic_parts(answer), -baseline, 1)
+    center, sign, square = deviation
+    limit2 = radius2*norm2
+    bound = (center*center == limit2 and direction*center > 0 if not sign
+             else center == 0 and sign == direction and square == limit2)
+    expected = (_affine(deviation, x, u/norm2), _affine(deviation, y, v/norm2))
+    feasible = (len(points) == 1 and len(points[0]) == 2
+                and tuple(map(quadratic_parts, points[0])) == expected and bound)
+    return Verification((Check("domain", feasible),
+                         Check("soundness", feasible and bound),
+                         Check("completeness", feasible, ("unique equality point",)),
+                         Check("global_bound", bound, (baseline, limit2, direction))))
+
+
+def verify_affine_system(result, original):
+    """Replay reversible row operations, then check RREF and the affine basis."""
+    n = len(result.variables)
+    rows = list(original)
+    if len(result.steps) > 2*len(rows)+len(rows)**2:
+        return Verification((Check("row_operation_budget", False),))
+    for step in result.steps:
+        i, j, factor = step.target, step.source, step.factor
+        if not (0 <= i < len(rows) and 0 <= j < len(rows) and isinstance(factor, Fraction)):
+            return Verification((Check("row_operation", False),))
+        if step.rule == "swap" and i != j:
+            rows[i], rows[j] = rows[j], rows[i]
+        elif step.rule == "scale" and i == j and factor:
+            rows[i] = tuple(factor*x for x in rows[i])
+        elif step.rule == "add" and i != j:
+            rows[i] = tuple(x+factor*y for x, y in zip(rows[i], rows[j]))
+        else:
+            return Verification((Check("row_operation", False),))
+    if tuple(rows) != result.reduced_rows:
+        return Verification((Check("row_equivalence", False),))
+    rank = _rref_pivots(rows, n+1)
+    if rank is None:
+        return Verification((Check("rref", False),))
+    answer = result.answer
+    if n in rank:
+        complete = (result.status == "empty" and answer.particular is None
+                    and not answer.directions and not answer.free_variables)
+        sound = complete
+    else:
+        free = tuple(i for i in range(n) if i not in rank)
+        solution = answer.particular
+        sound = (solution is not None and len(solution) == n
+                 and _matches(original, solution, homogeneous=False)
+                 and all(len(d) == n and _matches(original, d, homogeneous=True)
+                         for d in answer.directions))
+        complete = (sound and result.status == ("infinite" if free else "solved")
+                    and answer.free_variables == tuple(result.variables[i] for i in free)
+                    and len(answer.directions) == len(free)
+                    and all(tuple(direction[j] for j in free) == tuple(int(i == j) for j in free)
+                            for i, direction in zip(free, answer.directions)))
+    return Verification((Check("row_equivalence", True), Check("soundness", sound),
+                         Check("completeness", complete, (rank,))))
+
+
+def _rref_pivots(rows, width):
+    pivots = []
+    previous = -1
+    for index, row in enumerate(rows):
+        pivot = next((i for i, value in enumerate(row) if value), width)
+        if pivot == width:
+            previous = width
+            continue
+        if (pivot <= previous or row[pivot] != 1
+                or any(other[pivot] for i, other in enumerate(rows) if i != index)):
+            return None
+        previous = pivot
+        pivots.append(pivot)
+    return tuple(pivots)
+
+
+def _matches(rows, values, *, homogeneous):
+    return (all(type(value) is int or isinstance(value, Fraction) for value in values)
+            and all(sum(a*b for a, b in zip(row[:-1], values)) == (0 if homogeneous else row[-1])
+                    for row in rows))

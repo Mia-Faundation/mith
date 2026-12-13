@@ -1,11 +1,18 @@
 from fractions import Fraction
 
-class Polynomial:
+from .serialization import Serializable
+
+class Polynomial(Serializable):
     """Exact univariate polynomial; coefficients in ascending degree order."""
     def __init__(self, coefficients):
         c=list(map(Fraction,coefficients)) or [Fraction(0)]
         while len(c)>1 and c[-1]==0:c.pop()
         self.coefficients=tuple(c)
+    def to_expression(self, variable="x"):
+        from .transform import polynomial_expression
+
+        return polynomial_expression(self, variable)
+
     def __repr__(self):return f'Polynomial({list(self.coefficients)!r})'
     def __eq__(self,other):return isinstance(other,Polynomial) and self.coefficients==other.coefficients
     def __call__(self,x):

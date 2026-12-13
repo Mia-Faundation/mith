@@ -3,7 +3,10 @@ from dataclasses import dataclass
 from fractions import Fraction
 from itertools import permutations
 
-from .geometry import Point, triangle_area
+from .analytic import Solution
+from .constructions import projection
+from .geometry import Line, Point, triangle_area
+from .geometry_results import ConstructionResult, WorkedResult
 from .hybrid import sqrt
 from .reasoning import Step
 
@@ -24,7 +27,7 @@ class Triangle:
 
 
 @dataclass(frozen=True)
-class TriangleProof:
+class TriangleProof(WorkedResult):
     status: str
     correspondence: tuple[str, ...]
     scale: object
@@ -58,24 +61,42 @@ def compare_triangles(first, second, *, ordered=False):
     ))
 
 
+@dataclass(frozen=True)
+class AltitudeResult(ConstructionResult, Solution):
+    """The altitude from the first vertex, including its foot and length."""
+
+    @property
+    def foot(self):
+        coords, = self.solutions
+        return Point(*coords)
+
+
 def altitude(triangle):
     """Construct the perpendicular from A to the line BC and give its length."""
-    from .analytic import Solution
-
     a, b, c = triangle.vertices
+    base = Line.through(b, c)
+    foot = projection(a, base)
+    length = sqrt(a.distance_squared(foot)).exact
     dx, dy = c.x-b.x, c.y-b.y
     scale = ((a.x-b.x)*dx+(a.y-b.y)*dy)/(dx*dx+dy*dy)
-    foot = Point(b.x+scale*dx, b.y+scale*dy)
-    length = sqrt(a.distance_squared(foot)).exact
-    if (a.x-foot.x)*dx + (a.y-foot.y)*dy:
-        raise ArithmeticError("Altitude verification failed")
+
+    def check(result):
+        if result.status != "solved" or len(result.solutions) != 1:
+            return False
+        h = result.foot
+        return (base.contains(h) and (a.x-h.x)*dx+(a.y-h.y)*dy == 0
+                and result.value == sqrt(a.distance_squared(h)).exact)
+
     steps = (
-        Step("보조선", f"BC 위의 점을 B+t(C−B)로 놓고 A에서 수선을 내린다."),
+        Step("보조선", "BC 위의 점을 B+t(C−B)로 놓고 A에서 수선을 내린다."),
         Step("수직 조건", f"(A−H)·(C−B)=0을 풀면 t={scale}, 수선의 발 H=({foot.x}, {foot.y})이다."),
         Step("거리 공식", f"높이 AH={length}"),
     )
-    return Solution("solved", ((foot.x, foot.y),), steps, length)
-
+    result = AltitudeResult("solved", ((foot.x, foot.y),), steps, length,
+                            _check=check, _objects=(triangle, (a, foot), ("H", foot)))
+    if not result.verify():
+        raise ArithmeticError("Altitude verification failed")
+    return result
 
 
 @dataclass(frozen=True)
@@ -114,4 +135,3 @@ def triangle_centers(triangle):
              Step("오일러 직선", f"H=3G−2O=({orthocenter.x}, {orthocenter.y})를 구하고 세 높이에 놓이는지 확인한다."),
              Step("구점원", f"OH의 중점에서 세 변의 중점, 세 수선의 발, 각 꼭짓점과 수심의 중점까지 거리의 제곱이 모두 {radius_squared}이다."))
     return TriangleCenters(center, centroid, orthocenter, circle_center, radius_squared, steps)
-

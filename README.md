@@ -1,16 +1,132 @@
 # Mith
 
-## 0.10.0 | Worked polynomial calculus
+Mith connects exact symbolic expressions, coordinate geometry, calculus and
+linear algebra. Problems reuse the same mathematical objects and return worked
+steps and verification evidence when supported. The runtime uses only the
+Python standard library and supports Python 3.10+.
+
+## One circle, several representations
+
+```python
+import mith as m
+
+equation = m.Equation("x^2+y^2=25")
+circle = equation.geometry()
+assert circle.to_equation().equivalent(equation)
+assert circle.contains(m.Point(3, 4))
+
+x, y = m.symbols("x y")
+result = circle.optimize(3*x + 4*y)
+assert result.answer == 25
+assert result.points == ((3, 4),)
+assert result.verify().status == m.VerificationStatus.VERIFIED
+
+f = m.sin(x) + x*y
+assert m.diff(f, x) == m.cos(x) + y
+assert f.subs(x=2, y=3) == m.sin(2) + 6
+print(result.to_json())
+```
+
+Cauchy–Schwarz and Lagrange multipliers independently generate candidates.
+An exact verifier checks the global bound and the point attaining it.
+The JSON contains rational numerators and denominators as strings and
+preserves exact algebraic roots.
+
+For conversion boundaries, compatibility and tests, see the
+[architecture notes](ARCHITECTURE.md).
+
+## Check an identity, solve a system, and work with arrays
+
+```python
+identity = m.Equation((x + y)**2, x*x + 2*x*y + y*y)
+assert m.prove_identity(identity).verify()
+assert ((x + y)**2).expand() == identity.right.expand()
+
+system = m.solve_equations("x+y=3", "x-y=1")
+assert system.answer.at() == (2, 1)
+assert system.verify()
+
+flat = m.Array([1, 2, 3, 4])
+matrix = flat.reshape(2, 2)
+assert matrix.view.obj is flat.view.obj
+assert tuple((matrix @ m.Array([1, 1])).view) == (3.0, 7.0)
+```
+
+`Matrix` uses exact rational arithmetic. `Array` stores approximate binary64
+values in a contiguous buffer and shares that buffer when reshaped.
+
+## Find the foot and length of an altitude
+
+```python
+import mith as m
+
+A = m.Point(0, 0)
+B = m.Point(6, 0)
+C = m.Point(2, 4)
+result = m.altitude(m.Triangle(A, B, C))
+
+print(result.text())
+assert result.foot == m.Point(3, 3)
+assert result.verify()
+result.diagram().save("altitude.svg")
+```
+
+Mith parameterizes the line through B and C, applies the perpendicularity
+condition and gives the height as the exact value √18.
+
+## Find and verify two circle intersections
+
+```python
+left = m.Circle(m.Point(0, 0), 5)
+right = m.Circle(m.Point(6, 0), 5)
+result = m.intersect(left, right)
+
+assert result.relation == "secant"
+assert result.points == ((3, -4), (3, 4))
+assert result.verify()
+print(result.text())
+```
+
+Subtracting the circle equations eliminates both quadratic terms and gives
+the common chord line x = 3. Mith substitutes into the circle equation and
+checks each resulting point against both circles.
+
+## Geometry API
+
+| Layer | Entry points |
+| --- | --- |
+| Objects | `Point`, `Vector`, `Line`, `Circle`, `Triangle`, `Polygon` |
+| Constructions | `midpoint(A, B)`, `parallel_through(line, P)`, `perpendicular(line, P)`, `projection(P, line)`, `circumcircle(A, B, C)`, `altitude(triangle)` |
+| Relations | `parallel(line1, line2)`, `perp(line1, line2)`, `compare_triangles(T1, T2)`, or the corresponding `prove_*` functions |
+| Solving and proof | `intersect` / `solve_geometry`, `explain`, `prove_collinear`, `prove_parallel`, `prove_perpendicular`, `prove_equal_length`, `prove_concyclic`, `prove_similar`, `prove_congruent` |
+
+A `Proof` exposes `status`, `statement`, `steps`, `witness` and
+`assumptions`. Calling `verify()` recomputes a definite verdict, including
+`disproved`. An `unknown` verdict gives `False` from `verify()`.
+Use `text()`, `to_dict()`, `to_markdown()` or `to_latex()` to format a result.
+
+Point and line coefficients use `Fraction`. Circle intersections may
+contain `QuadraticRoot` coordinates. Supply integers, fractions or rational
+strings to represent exact input. SVG rendering converts coordinates to
+display numbers. Use `draw([...])` or `plot([...], output="figure.svg")`
+to show points, lines, circles, triangles and supporting segments.
+
+See the [Korean guide](GUIDE.ko.md) for worked examples across geometry, algebra,
+inequalities and calculus.
+
+## Release history
+
+### 0.10.0 | Worked polynomial calculus
 
 `analyze_function` builds derivative sign charts and classifies stationary points and inflections. `extrema` certifies global extrema on a rational closed interval and retains tied minimizers and maximizers. `area_between` splits an integral at graph intersections and preserves the exact algebraic terms. The CLI exposes `analyze`, `extrema` and `area`. See the [Korean guide](GUIDE.ko.md).
 
 
-## 0.9.0 | Certified roots, inequalities and geometric constructions
+### 0.9.0 | Certified roots, inequalities and geometric constructions
 
 Use `python -m mith solve "x+y=7" "xy=10"` for a worked solution, or `python -m mith roots "x^3-x-1"` for certified isolating intervals. The library also handles polynomial and rational sign charts, conics that admit polynomial substitution, quadratic optimization over convex polygons, and Euler line and nine-point circle constructions. See the [Korean guide](GUIDE.ko.md) for examples and scope.
 
 
-## 0.8.0 | Factoring and triangle proofs
+### 0.8.0 | Factoring and triangle proofs
 
 ```python
 import mith as m
@@ -22,7 +138,7 @@ print(factors.roots)
 Mith uses the rational root theorem and synthetic division to extract linear factors. It solves the remaining factor when its degree is at most two. A partial solution includes the unsolved factor. The coordinate geometry API finds SSS triangle correspondences and constructs a perpendicular altitude from a specified vertex. See the [Korean guide](GUIDE.ko.md).
 
 
-## 0.7.0 | Worked algebra and geometry
+### 0.7.0 | Worked algebra and geometry
 
 Read the [Korean guide](GUIDE.ko.md) for worked examples and limits.
 

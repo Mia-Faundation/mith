@@ -5,7 +5,7 @@ from .calculus import differentiate,integrate,numerical_integral
 __version__='0.10.0'
 
 from .reasoning import Problem, Result, Step
-from .geometry import Point, Line, GeometryResult, intersect_lines, solve_distance, triangle_area, circumcenter
+from .geometry import Point, Vector, Line, Polygon, GeometryResult, intersect_lines, solve_distance, triangle_area, circumcenter
 from . import prime
 from .hybrid import sqrt, Radical, geometric_arithmetic, circular_mod, ArithmeticResult, CircularResult
 from .api import (odd,even,cong,prime,primes,nextprime,prevprime,zeta,primecount,pi,geo,add,sub,mul,div,mod,pow,abs,mid,dist,parallel,perp,happy,fib,poly,expand,simp,diff,integ,rem,disc,solve,verify,factor,point,line,cross,aseq,gseq,gcd,lcm)
@@ -27,3 +27,27 @@ from .triangle import TriangleCenters, triangle_centers
 
 
 from .analysis import (FunctionAnalysis, Extrema, Area, analyze_function, extrema, area_between)
+
+from .geometry_results import ConstructionResult, Proof
+from .intersections import IntersectionResult
+from .triangle import AltitudeResult
+from .constructions import circumcircle, parallel_through, perpendicular, projection
+from .proofs import (prove_collinear, prove_parallel, prove_perpendicular, prove_equal_length,
+                     prove_concyclic, prove_similar, prove_congruent)
+
+midpoint = mid
+solve_geometry = intersect
+from .diagram import Diagram, draw, plot
+
+from .core import Integer, Rational, Real, Complex, Space, Approximation, approximate
+from .expression import Expression, Symbol, PI, symbols, sin, cos, as_expression
+from .relations import Relation, Constraint, Equation, Inequality, Function, Graph, Set
+from .linalg import Matrix, LinearTransform
+from .transform import EquationResult, equation_of, constraint_of, coordinates, vector_from
+from .inference import Strategy, StrategyRecord, OptimizationResult, solve_optimum
+from .verification import Check, Verification, VerificationStatus
+from .serialization import to_json
+from .curves import ParametricLine
+from .proof_kernel import ProofStep, IdentityProof, check_identity, prove_identity
+from .array import Array
+from .equations import AffineSolution, LinearEquationResult, solve_equations

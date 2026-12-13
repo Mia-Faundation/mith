@@ -55,6 +55,10 @@ def fib(n):
     return a
 
 def poly(s):
+    from .expression import Expression
+
+    if isinstance(s, Expression):
+        return s.polynomial()
     if isinstance(s,Polynomial): return s
     if not isinstance(s,str): return Polynomial([s])
     if len(s)>2048: raise ValueError('Expression too long')
@@ -98,7 +102,14 @@ def poly(s):
         raise ValueError("Invalid or deeply nested expression") from exc
 expand=simp=poly
 
-def diff(s): return poly(s).differentiate()
+def diff(s, variable=None):
+    from .expression import Expression
+
+    if isinstance(s, Expression):
+        return s.differentiate("x" if variable is None else variable)
+    if variable is not None and variable != "x":
+        raise ValueError("Use an Expression to differentiate by a named variable")
+    return poly(s).differentiate()
 def integ(s,a=None,b=None):
     p=poly(s)
     if a is None and b is None: return p.integrate()
@@ -113,6 +124,14 @@ def disc(s):
     return b*b-4*a*c
 
 def solve(s, *conditions, explain=False):
+    from .relations import Equation
+
+    if isinstance(s, Equation):
+        if conditions:
+            from .equations import solve_equations
+
+            return solve_equations(s, *conditions)
+        return s.solve()
     if conditions or explain or (isinstance(s, str) and (any(c in s for c in "y<>≤≥≠") or "!=" in s)):
         from .analytic import explain as worked
         result = worked(s, *conditions)

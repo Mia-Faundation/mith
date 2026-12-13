@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from fractions import Fraction as F
 
+from .serialization import Serializable
 from .polynomial import Polynomial
 from .reasoning import Step
 
@@ -75,7 +76,7 @@ def _tolerance(digits):
 
 
 @dataclass(frozen=True)
-class RealRoot:
+class RealRoot(Serializable):
     polynomial: Polynomial
     lower: F
     upper: F
@@ -164,4 +165,3 @@ def real_roots(expression, *, digits=8):
              Step("슈투름 정리", f"유리수 끝점에서 부호 변화 수를 비교해 서로 다른 실수 근 {len(roots)}개를 분리했다."),
              Step("구간 인증", f"각 구간에는 실수 근이 정확히 하나 있고 폭은 10^(-{digits}) 이하이다."))
     return Solution("solved" if roots else "empty", roots, steps)
-

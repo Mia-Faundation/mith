@@ -6,26 +6,18 @@ from fractions import Fraction as F
 from math import isqrt
 
 from .geometry import Line, Point
+from .geometry_results import WorkedResult
 from .quadratic import QuadraticRoot
 from .reasoning import Step
+from .serialization import Serializable
 
 
 @dataclass(frozen=True)
-class Solution:
+class Solution(WorkedResult):
     status: str
     solutions: tuple
     steps: tuple
     value: object = None
-
-    def __str__(self):
-        lines = [f"{i}. {s.theorem} — {s.conclusion}" for i, s in enumerate(self.steps, 1)]
-        if self.value is not None:
-            lines.append(f"값 = {self.value}")
-        if self.solutions:
-            lines.append("해 = " + ", ".join(
-                "(" + ", ".join(map(str, p)) + ")" if isinstance(p, tuple) else str(p)
-                for p in self.solutions))
-        return "\n".join(lines + [self.status])
 
 
 # Ordered by degree so row reduction eliminates the nonlinear terms first.
@@ -33,6 +25,12 @@ _TERMS = ("xx", "xy", "yy", "x", "y", "")
 
 
 def _parse(text):
+    from .expression import Expression
+
+    if isinstance(text, Expression):
+        from .transform import plane_coefficients
+
+        return plane_coefficients(text)
     if not isinstance(text, str) or len(text) > 512 or "#" in text:
         raise ValueError("Expected a short polynomial in x and y")
     source = re.sub(r"(?<=[0-9xy)])(?=[xy(])", "*", text.strip().replace("^", "**"))
@@ -89,6 +87,15 @@ def _parse(text):
 
 
 def _equation(text):
+    from .core import Space
+    from .relations import Constraint, Equation
+
+    if isinstance(text, Constraint):
+        if text.space != Space(("x", "y")) or not isinstance(text.relation, Equation):
+            raise NotImplementedError("The plane engine requires an equality over real x and y")
+        text = text.relation
+    if isinstance(text, Equation):
+        return _parse(text.residual)
     if not isinstance(text, str) or text.count("=") != 1:
         raise ValueError("Expected one equality")
     left, right = text.split("=")
@@ -109,8 +116,11 @@ def _reduce(rows, steps):
     for number, row in enumerate(rows, 1):
         for i in sorted(basis):
             if row[i] and i < 5:
-                row = tuple(a-row[i]*b for a, b in zip(row, basis[i]))
-                steps.append(Step("소거", f"식 {number}에서 {_TERMS[i]} 항을 없애면 {_show(row)} = 0"))
+                reduced = tuple(a-row[i]*b for a, b in zip(row, basis[i]))
+                removed = ", ".join(name for name, before, after in zip(("x²", "xy", "y²", "x", "y"), row, reduced)
+                                    if before and not after)
+                steps.append(Step("소거", f"식 {number}에서 {removed} 항을 없애면 {_show(reduced)} = 0"))
+                row = reduced
         pivot = next((i for i, v in enumerate(row) if v), None)
         if pivot is not None:
             basis[pivot] = tuple(v/row[pivot] for v in row)
@@ -261,17 +271,55 @@ def optimize(expression, condition, *, goal="min"):
 
 
 @dataclass(frozen=True)
-class Circle:
+class Circle(Serializable):
     center: Point
-    radius: F
+    radius: F | QuadraticRoot
 
     def __post_init__(self):
-        object.__setattr__(self, "radius", F(self.radius))
-        if self.radius <= 0:
+        if isinstance(self.radius, QuadraticRoot):
+            if self.radius.center or self.radius.scale <= 0 or self.radius.radicand <= 0:
+                raise ValueError("Expected a positive square-root radius")
+        else:
+            object.__setattr__(self, "radius", F(self.radius))
+        if self.radius_squared <= 0:
             raise ValueError("Expected positive radius")
 
+    @property
+    def radius_squared(self):
+        if isinstance(self.radius, QuadraticRoot):
+            return self.radius.scale**2*self.radius.radicand
+        return self.radius**2
+
     def equation(self):
-        return f"(x-({self.center.x}))^2+(y-({self.center.y}))^2=({self.radius})^2"
+        rhs = str(self.radius_squared) if isinstance(self.radius, QuadraticRoot) else f"({self.radius})^2"
+        return f"(x-({self.center.x}))^2+(y-({self.center.y}))^2={rhs}"
+
+    def to_equation(self):
+        from .transform import equation_of
+
+        return equation_of(self)
+
+    def area(self):
+        from .expression import PI
+
+        return self.radius_squared*PI
+
+    def contains(self, point):
+        return self.center.distance_squared(point) == self.radius_squared
+
+    def tangent_at(self, point):
+        if not self.contains(point):
+            raise ValueError("The point must lie on the circle")
+        a, b = point.x-self.center.x, point.y-self.center.y
+        return Line(a, b, a*point.x+b*point.y)
+
+    def intersect(self, other):
+        return intersect(self, other)
+
+    def optimize(self, expression, *, goal="max", max_strategies=2):
+        from .inference import solve_optimum
+
+        return solve_optimum(expression, self, goal=goal, max_strategies=max_strategies)
 
     def contacts(self, point):
         """Points where tangents from point touch the circle."""
@@ -280,20 +328,33 @@ class Circle:
         step = Step("접선과 반지름의 수직 관계", "접점 T와 중심 O에 대해 OT·OP = OT·OT = r²")
         if not (u or v):
             return Solution("empty", (), (step, Step("중심", "중심에서 그을 수 있는 접선은 없다.")))
-        result = intersect(self, Line(u, v, self.radius**2+u*x+v*y))
+        result = intersect(self, Line(u, v, self.radius_squared+u*x+v*y))
         return Solution(result.status, result.solutions, (step, *result.steps))
 
 
 def intersect(*objects):
+    from .relations import Equation
+
     def equation(obj):
         if isinstance(obj, (Circle, Locus)):
             return obj.equation()
-        if isinstance(obj, str):
+        if isinstance(obj, (str, Equation)):
             return obj
         if isinstance(obj, Line):
             return f"({obj.a})*x+({obj.b})*y={obj.c}"
         raise TypeError("Expected Line or Circle")
-    return system(*(equation(obj) for obj in objects))
+    result = system(*(equation(obj) for obj in objects))
+    if len(objects) != 2:
+        return result
+    try:
+        geometry_objects = tuple(obj.geometry() if isinstance(obj, Equation) else obj for obj in objects)
+    except (ValueError, NotImplementedError):
+        return result
+    if all(isinstance(obj, (Line, Circle)) for obj in geometry_objects):
+        from .intersections import intersection_result
+
+        return intersection_result(result, *geometry_objects)
+    return result
 
 
 def explain(*equations):
@@ -384,7 +445,7 @@ def distance_ratio(a, b, ratio=1):
 
 
 @dataclass(frozen=True)
-class Locus:
+class Locus(Serializable):
     """Circle represented by its squared radius, even when the radius is irrational."""
     center: Point
     radius_squared: F
@@ -426,4 +487,3 @@ def shortest_path(a, b, line):
         raise ArithmeticError("Reflection verification failed")
     steps.append(Step("교점", f"P = ({p.x}, {p.y})"))
     return Solution("solved", ((p.x, p.y),), tuple(steps), sqrt(start.distance_squared(b)).exact)
-

@@ -1,4 +1,83 @@
-# Mith 0.7 · 기하와 대수를 연결하는 풀이
+# Mith 0.10.0 · 통합 수학 표현과 정확한 풀이
+
+## 목차
+
+- [기호식과 제약조건으로 풀이하기](#기호식과-제약조건으로-풀이하기)
+- [대표 예제](#대표-예제)
+- [기하 API](#기하-api)
+- [교점과 접점](#교점과-접점)
+- [삼각형의 닮음·합동과 보조선](#삼각형의-닮음합동과-보조선)
+- [합과 곱에서 두 수 구하기](#합과-곱에서-두-수-구하기)
+- [0.9.0에서 추가한 풀이](#090에서-추가한-풀이)
+- [0.10.0의 미적분 풀이](#0100의-미적분-풀이)
+
+## 기호식과 제약조건으로 풀이하기
+
+```python
+import mith as m
+
+x, y = m.symbols("x y")
+equation = m.Equation("x^2+y^2=25")
+circle = equation.geometry()
+result = m.Problem().define(equation).find("maximum of 3x+4y").solve()
+
+assert circle.to_equation().equivalent(equation)
+assert m.diff(m.sin(x) + x*y, x) == m.cos(x) + y
+assert result.answer == 25
+assert result.verify().status == m.VerificationStatus.VERIFIED
+print(result.to_json())
+```
+
+`center`와 `radius`는 기존 속성으로 조회한다. `circle.equation()`은
+기존 문자열을 반환하고 `circle.to_equation()`은 새 `Equation`을 반환한다.
+함수 그래프를 복원할 때는 그래프 객체에 저장된 정의역을 함께 사용한다.
+지원 변환과 검증 수준은 [아키텍처 문서](ARCHITECTURE.md)에 정리했다.
+
+## 대표 예제
+
+```python
+import mith as m
+
+A, B, C = m.Point(0, 0), m.Point(6, 0), m.Point(2, 4)
+result = m.altitude(m.Triangle(A, B, C))
+print(result.text())
+assert result.foot == m.Point(3, 3)
+assert result.verify()
+result.diagram().save("altitude.svg")
+```
+
+첫 꼭짓점 A에서 직선 BC에 내린 수선의 발은 H=(3, 3)이고 높이는 √18이다.
+`verify()`는 H가 BC 위에 있고 AH가 BC와 수직이며 높이가 거리 공식과 일치하는지 다시 검사한다.
+
+## 기하 API
+
+| 층 | 주요 호출 |
+| --- | --- |
+| 기본 객체 | `Point`, `Vector`, `Line`, `Circle`, `Triangle`, `Polygon` |
+| 구성 | `midpoint(A, B)`, `parallel_through(line, P)`, `perpendicular(line, P)`, `projection(P, line)`, `circumcircle(A, B, C)`, `altitude(triangle)` |
+| 관계 판정 | `parallel(l1, l2)`, `perp(l1, l2)`, `compare_triangles(T1, T2)` |
+| 풀이와 증명 | `intersect` / `solve_geometry`, `explain`, `prove_collinear`, `prove_parallel`, `prove_perpendicular`, `prove_equal_length`, `prove_concyclic`, `prove_similar`, `prove_congruent` |
+
+```python
+D = m.Point(8, 4)
+proof = m.prove_equal_length(A, C, B, D)
+assert proof.status == "proved"
+assert proof.verify()
+print(proof.to_markdown())
+```
+
+`Proof`의 `statement`, `steps`, `witness`, `assumptions`에서 명제와
+계산 근거를 확인할 수 있다. `verify()`는 `proved`와 `disproved` 판정을
+재계산한다. 같은 점이 포함된 네 점의 공원성처럼 전제가 충족되지 않은 경우
+`unknown`이며 검산은 `False`를 반환한다. `prove_parallel`은 두 직선의
+방향을 비교하므로 일치하는 직선도 평행 방향으로 판정한다.
+`to_dict()`는 정확값 객체를 보존하고, `to_latex()`는 유니코드 LaTeX용
+문단을 반환한다.
+
+두 `Line` 또는 `Circle` 객체를 `intersect`에 주면 `points`, `relation`,
+`verify()`를 사용할 수 있다. 두 원의 관계는 `secant`, `tangent`, `disjoint`,
+`coincident`이고 교차하는 두 직선은 `crossing`이다. 무리수 교점은
+`QuadraticRoot`로 표현한다. `diagram()` 또는 `plot`으로 SVG를 그릴 수 있다.
 
 설치한 뒤 Python에서 `import mith as m`으로 시작한다. 정수와 분수 입력을 권장한다. 식에서 곱셈은 `*`로 명시할 수 있으며 `2x`, `xy`, `(x+1)(y-1)`도 허용한다. 분수는 `1/3`처럼 쓴다.
 

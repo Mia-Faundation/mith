@@ -1,2 +1,2 @@
-include GUIDE.ko.md
+include GUIDE.ko.md ARCHITECTURE.md
 recursive-include tests *.py

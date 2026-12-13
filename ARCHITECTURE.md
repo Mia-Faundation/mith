@@ -1,0 +1,182 @@
+# Mith unified mathematics
+
+## Repository survey
+
+| Existing modules | Role and verification boundary |
+| --- | --- |
+| `polynomial`, `api`, `factoring`, `real_roots` | Rational univariate coefficients, compact parser, rational factorization and Sturm root isolation. Polynomial coefficient tuples are normalized, but the legacy object remains mutable and unhashable. |
+| `analytic`, `conics`, `quadratic`, `inequality`, `convex` | Rational plane quadratics, polynomial substitution where elimination permits it, exact quadratic radicals, rational sign charts and optimization on convex polygons. Plane intersections substitute resulting points back into the supplied equations. |
+| `geometry`, `constructions`, `triangle`, `proofs`, `intersections`, `diagram` | Rational plane primitives, exact geometric constructions and certificates, and approximate SVG rendering. Typed line and circle intersections distinguish relation and check cardinality. |
+| `calculus`, `analysis` | Polynomial operations, numerical integration and exact polynomial extrema and area on rational intervals. Numerical integration has no certified error estimate. |
+| `reasoning`, `geometry_results` | The original `Problem` uses affine unknown coefficients, factor and remainder theorems, Gaussian elimination and substitution. Legacy `Step` is explanatory text. Construction and proof results expose targeted verification contracts. |
+| `hybrid`, `number`, `prime`, `sequence`, `__main__` | Radicals with rational enclosures, arithmetic and number-theory tools, sequences and CLI entry points. The compact command and string interfaces remain available. |
+
+Three legacy parsers accept different syntax and impose different complexity
+limits. Keeping their entry points avoids changing implicit multiplication or
+coefficient semantics. The new expression parser accepts explicit multiplication
+and provides one coefficient extraction path for typed algebra and geometry.
+The coefficient reasoner and linear algebra now share a rational row reducer.
+
+The baseline was 42 tests, including the earlier geometry work. The new suites
+cover typed conversion round trips, interval domain preservation, missing and
+duplicate roots, changed optimization witnesses, unresolved symbolic operations,
+large exact JSON numbers, and differential testing against independent libraries.
+Legacy result types still vary in whether they can certify completeness.
+
+## Representation and execution
+
+- `expression` represents real rational constants, named symbols, exact symbolic
+  π, addition, multiplication, bounded nonnegative integer powers, sine and
+  cosine. Subtraction is addition of a multiple of −1, and division is supported
+  by nonzero rational constants. Constant folding is exact.
+- `core` aliases `Integer` and `Rational` to Python's exact types and groups the
+  existing algebraic real representations in `Real`. `Complex` supports exact
+  rational real and imaginary parts. `Space` names axes and carries the field.
+- `relations` keeps relation sides, comparison, coordinate space and function
+  domain. A finite univariate solution set can retain the equation that defined
+  it. `linalg` provides rational matrices, row reduction and coordinate maps.
+- `transform` lowers typed expressions to legacy exact engines and recognizes
+  lines and circles. It retains the relation as provenance where solving would
+  otherwise discard it. `curves` parameterizes rational lines.
+- `inference` selects from a finite, ordered strategy list. For affine circle
+  optimization, Cauchy–Schwarz is first and Lagrange multipliers are second.
+  At most two strategies run once each. Every returned witness is checked
+  independently and answers are compared using exact quadratic values.
+- `verification` checks domain, witness, sharp global bound and completeness
+  for the supported optimization case. For univariate rational polynomial
+  equations, it checks disjoint root enclosures and Sturm counts independently
+  of the solver's subdivisions. `VERIFIED`, `FAILED`, `PARTIAL` and `UNKNOWN`
+  summarize explicit checks. Boolean conversion succeeds only for `VERIFIED`.
+- `proof_kernel` replays typed identity rules. Reflexivity, polynomial
+  normalization, symmetry and transitivity are allowed. Premises must name
+  earlier records, with a maximum of 64 records. The automatic tactic emits
+  reflexivity or a normalization certificate. The checker computes the
+  coefficients itself and requires the last conclusion to match the claim.
+- `equations` dispatches univariate polynomial equations, affine systems,
+  and the existing supported plane conics. The affine solver produces a
+  particular point and an ordered nullspace basis, or an inconsistency.
+  An independent verifier replays elementary row operations, checks reduced
+  echelon form and substitutes the point and basis into the original rows.
+- `array` stores finite native binary64 values in immutable contiguous bytes.
+  Each value uses eight payload bytes and a reshape shares the allocation.
+  Vector dot products and matrix products use CPython's `math.sumprod` when
+  it is available, with a `math.fsum` fallback for older supported versions.
+  These operations remain approximate and do not produce a numerical
+  error certificate.
+- `serialization` produces tagged JSON-compatible data. Integers and rational
+  numerators and denominators are decimal strings. Quadratic roots retain
+  center, multiplier and radicand. General real roots retain the defining
+  polynomial and rational enclosure. Python callbacks are excluded. Legacy
+  worked-result `to_dict()` preserves raw Python objects, while `to_json()`
+  applies the exact wire encoding.
+
+New expression equality and hashing are structural after local simplifications.
+For instance, use `Equation.equivalent()` to compare equations up to nonzero
+scaling in the rational polynomial subset. The method does not decide equality
+of arbitrary solution sets. Existing geometry and root objects retain their
+existing equality rules. New syntax and relation nodes are frozen. Legacy
+polynomials remain mutable for compatibility, so a polynomial nested in a
+legacy root can still be mutated by code holding that reference.
+
+## Supported conversions
+
+| Conversion | Exact scope and reversibility |
+| --- | --- |
+| Geometry ↔ equation | Rational-coordinate lines and circles over the real plane, including exact square-root radii. A zero-radius equation yields a singleton `Locus`. Geometry → equation → geometry can normalize line scale or radical spelling while preserving the locus. |
+| Equation ↔ solution set | Certified real roots of a univariate rational polynomial up to degree 32, or an implicit set for a declared constraint. Recovery uses retained provenance. The defining polynomial is generally not recoverable from roots alone. |
+| Function ↔ graph | Explicit univariate graphs with retained input `Interval`. A bare equation lacks interval metadata, so re-supply the domain when reconstructing from an explicit equation. |
+| Curve ↔ equation / parameters | Rational lines. A restricted parameter interval cannot be converted to an equation for a full line without losing its restrictions and the conversion raises. General conics continue to enter the plane engine as equations. |
+| Vector ↔ coordinates | Ordered rational coordinate pairs for the plane `Vector`. |
+| Matrix ↔ linear map | Rational coordinate maps in the declared source and target axis orders. Extracting the matrix preserves coefficients; retain the map to keep axis labels. |
+| Inequality ↔ feasible region | Implicit real region with rational point membership. For one rational polynomial in one variable `Inequality.solve()` also returns exact intervals. The legacy rational inequality API handles additional denominator restrictions. |
+| Geometry ↔ optimization constraint | Lines and circles can be represented as real-plane constraints. Automatic strategy selection is implemented for positive-radius circles with affine objectives. Polynomial function extrema on closed rational intervals use the existing calculus engine. |
+| Polynomial ↔ expression | Exact rational univariate coefficients in a declared variable. Lowering a symbolic expression rejects non-polynomial or out-of-budget inputs. |
+
+## Current limits
+
+There is no general CAS simplifier, complex root solver, quantified theorem
+prover, general nonlinear optimizer, or certified numerical integration.
+Elementary functions are symbolic and arbitrary transcendental evaluation
+does not get an error certificate. Rational line parameterization is supported,
+while a general conic parameterization is outside the conversion layer.
+Structured certificates cover real roots, affine systems, polynomial identities
+and affine circle optimization. Legacy result families are not all independently certified, and their
+string explanations are not executable proof objects. JSON encoding is public;
+a general-purpose decoder and versioned schema are not yet available.
+The proof kernel has no Lean or mathlib dependency, and supports a small
+fragment of real arithmetic. The compact array implements a limited subset
+of numerical operations, with no BLAS, SIMD engine, broadcasting or general
+strided indexing.
+
+## Local verification
+
+```console
+python -m pip install ".[test]"
+python -m unittest discover -s tests -v
+python -m build
+python -m twine check --strict dist/*
+```
+
+The normal runtime has no third-party dependencies. The optional test extra
+contains Hypothesis and the SymPy, NumPy, SciPy and mpmath oracles. Cross-checks
+record seeded inputs in unittest subtests and identify the executing platform.
+The workflow tests the plain install across Python versions and runs all
+oracles separately on Python 3.12.
+
+
+## Design references
+
+- SymPy's expression trees and set-valued solver interface guided explicit
+  symbolic nodes and domain-preserving solution objects. [SymPy expression manipulation](https://docs.sympy.org/latest/tutorials/intro-tutorial/manipulation.html) · [SymPy solveset](https://docs.sympy.org/latest/modules/solvers/solveset.html)
+- Lean's distinction between elaboration and kernel checking guided the split
+  between strategy selection and replay of proof records. Mathlib provides a
+  reference for the boundary between a core checker and a theorem library. [Lean language reference](https://lean-lang.org/doc/reference/latest/Elaboration-and-Compilation/) · [mathlib](https://github.com/leanprover-community/mathlib4)
+- NumPy's shape and storage model guided the array interface. CPython supplies
+  the rational scalar behavior and floating-point reduction operations used by
+  the default backend. [NumPy ndarray](https://numpy.org/doc/stable/reference/arrays.ndarray.html) · [CPython fractions](https://docs.python.org/3/library/fractions.html) · [CPython math](https://docs.python.org/3/library/math.html)
+- SciPy and mpmath serve as independent test oracles. Sage's coercion model,
+  FLINT's exact algebra and GMP's multiple-precision arithmetic are references
+  for future domains and optional backends. [SciPy optimization](https://docs.scipy.org/doc/scipy/reference/optimize.html) · [mpmath](https://mpmath.org/doc/current/) · [Sage coercion](https://doc.sagemath.org/html/en/tutorial/tour_coercion.html) · [FLINT](https://flintlib.org/doc/) · [GMP](https://gmplib.org/)
+
+## Additional reference map
+
+These sources are grouped by design question. The table records research
+directions and does not imply that the listed systems are runtime backends.
+
+| Design question | References and Mith boundary |
+| --- | --- |
+| Exact geometry and spatial topology | For predicate/construction boundaries and robust geometry, consult [CGAL](https://doc.cgal.org/), [SymPy Geometry](https://github.com/sympy/sympy/tree/master/sympy/geometry), [Boost.Geometry](https://github.com/boostorg/geometry), [Shapely](https://github.com/shapely/shapely), [GEOS](https://github.com/libgeos/geos), and [JTS](https://github.com/locationtech/jts). Mith currently works primarily with exact plane coordinates. |
+| Interactive geometry and meshes | [GeoGebra](https://geogebra.github.io/docs/manual/), [libigl](https://github.com/libigl/libigl), [GeometryBasics.jl](https://github.com/JuliaGeometry/GeometryBasics.jl), [Meshes.jl](https://github.com/JuliaGeometry/Meshes.jl), and [Graphics Gems](https://github.com/erich666/GraphicsGems) are references for interactive presentation and computational geometry. Mith provides SVG output and exact line parameterization. |
+| Proof search, search graphs and independent checkers | [AlphaGeometry](https://github.com/google-deepmind/alphageometry), [mathlib geometry](https://github.com/leanprover-community/mathlib4/tree/master/Mathlib/Geometry), [Z3](https://microsoft.github.io/z3guide/), [NetworkX](https://networkx.org/documentation/stable/), [Rocq](https://github.com/rocq-prover/rocq), and [HOL Light](https://github.com/hol-light/hol-light) inform possible extensions. Mith uses bounded local strategies and checks explicit records. |
+| Symbolic engines, special algebra and parsers | [Symbolics.jl](https://github.com/JuliaSymbolics/Symbolics.jl), [SymEngine](https://github.com/symengine/symengine), [Mathics Core](https://github.com/Mathics3/mathics-core), [Mathics Scanner](https://github.com/Mathics3/mathics-scanner), [GAP](https://docs.gap-system.org/), [Singular](https://www.singular.uni-kl.de/), and [PARI/GP](https://pari.math.u-bordeaux.fr/doc.html) are references for normal forms, specialized domains and symbolic syntax. |
+| Dense numerical linear algebra and optimization | [Eigen](https://eigen.tuxfamily.org/dox/), [LAPACK](https://www.netlib.org/lapack/), [Ceres](https://github.com/ceres-solver/ceres-solver), and [Ipopt](https://github.com/coin-or/Ipopt) are references for numerical kernels and nonlinear optimization. Mith currently has a standard-library array backend and exact specialized optimizers. |
+| Exact encodings and precision | [OpenMath](https://www.openmath.org/), [MPFR](https://www.mpfr.org/mpfr-current/mpfr.html), [CPython math source](https://github.com/python/cpython/blob/main/Modules/mathmodule.c), [CPython fractions source](https://github.com/python/cpython/blob/main/Lib/fractions.py), and [CPython decimal source](https://github.com/python/cpython/tree/main/Modules/_decimal) inform future interchange and precision choices. The Mith JSON encoding is its own tagged format. |
+
+## Local measurements
+
+Windows 11 x64, CPython 3.12.10. Each value is the median of five
+`timeit` runs. Timing excludes constructing the input expressions and arrays.
+
+| Workload | Calls per run | Median time per call |
+| --- | ---: | ---: |
+| Differentiate `sin(x) + x*y` by x | 1,000 | 81.87 µs |
+| Optimize `3*x + 4*y` on the radius-five circle, run both strategies and verify the result | 1,000 | 1.28 ms |
+| Dot product of two 100,000-element binary64 arrays | 100 | 4.58 ms |
+
+Each 100,000-element array had an 800,000-byte backing buffer. These values
+measure the local implementation and make no throughput claim for other
+machines or numerical libraries.
+
+## CPython implementation references
+
+Mith calls public standard-library APIs so it can run across supported Python
+versions. The C and Python sources are useful when investigating behavior or
+measuring the cost of a path.
+
+| Mith concern | CPython references |
+| --- | --- |
+| Exact integers, rationals and domain boundaries | [Integer implementation](https://github.com/python/cpython/blob/main/Objects/longobject.c), [Fraction source](https://github.com/python/cpython/blob/main/Lib/fractions.py), [decimal context and traps](https://docs.python.org/3/library/decimal.html). Exact scalar arithmetic uses Python integers and fractions. |
+| Binary64 values and compact storage | [Float implementation](https://github.com/python/cpython/blob/main/Objects/floatobject.c), [array implementation](https://github.com/python/cpython/blob/main/Modules/arraymodule.c), [array API](https://docs.python.org/3/library/array.html), [buffer protocol](https://docs.python.org/3/c-api/buffer.html). Mith exposes a read-only memoryview over immutable backing bytes. |
+| Numeric reductions and complex arithmetic | [math implementation](https://github.com/python/cpython/blob/main/Modules/mathmodule.c), [math.sumprod](https://docs.python.org/3/library/math.html#math.sumprod), [cmath](https://docs.python.org/3/library/cmath.html), [complex implementation](https://github.com/python/cpython/blob/main/Objects/complexobject.c), [statistics](https://docs.python.org/3/library/statistics.html). Approximate array reductions use the public math API. Exact complex pairs use rational components. |
+| Bounded iteration and search | [itertools](https://docs.python.org/3/library/itertools.html), [functools](https://docs.python.org/3/library/functools.html), [heapq](https://docs.python.org/3/library/heapq.html), [bisect](https://docs.python.org/3/library/bisect.html), [graphlib](https://docs.python.org/3/library/graphlib.html). The current proof checker validates forward references directly and the strategy dispatcher has a fixed budget. |
+| Portability and extension boundaries | [Lib](https://github.com/python/cpython/tree/main/Lib), [Modules](https://github.com/python/cpython/tree/main/Modules), [Objects](https://github.com/python/cpython/tree/main/Objects), [standard library](https://docs.python.org/3/library/), [Python C API](https://docs.python.org/3/c-api/). Mith currently ships a pure Python wheel. |

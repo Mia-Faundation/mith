@@ -1,10 +1,11 @@
 """Exact real quadratic roots, with certified rational bounds."""
 from dataclasses import dataclass
 from fractions import Fraction
+from .serialization import Serializable
 from .hybrid import sqrt
 
 @dataclass(frozen=True)
-class QuadraticRoot:
+class QuadraticRoot(Serializable):
     center: Fraction
     scale: Fraction
     radicand: Fraction

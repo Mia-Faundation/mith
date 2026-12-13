@@ -2,13 +2,14 @@
 from dataclasses import dataclass
 from fractions import Fraction as F
 
+from .serialization import Serializable
 from .polynomial import Polynomial
 from .reasoning import Step
 from .real_roots import ZERO, RealRoot, _isolate, _division, _gcd
 
 
 @dataclass(frozen=True)
-class AlgebraicCoordinate:
+class AlgebraicCoordinate(Serializable):
     parameter: RealRoot
     polynomial: Polynomial
 
@@ -68,4 +69,3 @@ def intersect_graphs(rows, steps, reduced=()):
     steps.extend((Step("대입 및 최대공약수", f"모든 조건의 공통근을 최고 {len(common.coefficients)-1}차 식으로 구한다."),
                   Step("슈투름 정리와 검산", f"원래 식을 모두 만족하는 실수 매개변수 {len(roots)}개를 인증했다.")))
     return Solution("solved" if points else "empty", points, tuple(steps))
-

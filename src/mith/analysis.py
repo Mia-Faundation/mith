@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from fractions import Fraction as F
 
+from .serialization import Serializable
 from .conics import AlgebraicCoordinate
 from .inequality import Interval
 from .polynomial import Polynomial
@@ -10,7 +11,7 @@ from .reasoning import Step
 
 
 @dataclass(frozen=True)
-class FunctionAnalysis:
+class FunctionAnalysis(Serializable):
     derivative: Polynomial
     second_derivative: Polynomial
     increasing: tuple[Interval, ...]
@@ -122,7 +123,7 @@ def _value_index(value, candidates):
 
 
 @dataclass(frozen=True)
-class Extrema:
+class Extrema(Serializable):
     minimum: object
     maximum: object
     minimizers: tuple
@@ -179,7 +180,7 @@ def extrema(expression, lower, upper):
 
 
 @dataclass(frozen=True)
-class Area:
+class Area(Serializable):
     constant: F
     terms: tuple[tuple[int, AlgebraicCoordinate], ...]
     crossings: tuple
@@ -228,4 +229,3 @@ def area_between(first, second, lower, upper):
              Step("위아래 판정", "각 구간에서 두 함수의 차의 부호를 확인한다."),
              Step("정적분", "위쪽 함수에서 아래쪽 함수를 뺀 뒤 구간별 적분을 더한다."))
     return Area(constant, tuple(terms), inner, steps)
-

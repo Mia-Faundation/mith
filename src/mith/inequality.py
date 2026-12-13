@@ -3,13 +3,14 @@ from dataclasses import dataclass
 import operator
 import re
 
+from .serialization import Serializable
 from .analytic import Solution
 from .reasoning import Step
 from .real_roots import ZERO, _isolate
 
 
 @dataclass(frozen=True)
-class Interval:
+class Interval(Serializable):
     lower: object
     upper: object
     lower_closed: bool = False
@@ -84,4 +85,3 @@ def inequality(expression, *, denominator=None, relation=">=", digits=8):
              Step("부호표", "왼쪽부터 구간과 경계의 값은 " + ", ".join(labels)),
              Step("해 구간", "조건을 만족하는 구간을 합치고 분모가 0인 점을 제외한다."))
     return Solution("solved" if solution else "empty", tuple(solution), steps)
-

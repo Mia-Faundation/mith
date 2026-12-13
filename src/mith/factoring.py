@@ -3,12 +3,13 @@ from dataclasses import dataclass
 from fractions import Fraction
 from math import gcd, isqrt, lcm
 
+from .serialization import Serializable
 from .polynomial import Polynomial
 from .reasoning import Step
 
 
 @dataclass(frozen=True)
-class Factorization:
+class Factorization(Serializable):
     roots: tuple[tuple[Fraction, int], ...]
     residual: Polynomial
     steps: tuple[Step, ...]
@@ -86,4 +87,3 @@ def factor_polynomial(expression):
         raise ArithmeticError("Polynomial reconstruction failed")
     steps.append(Step("전개 검산", "분리한 인수와 남은 인수를 곱하면 원래 다항식이 된다."))
     return Factorization(factors, remaining, tuple(steps), complete)
-

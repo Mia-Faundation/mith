@@ -4,13 +4,15 @@ import re
 from dataclasses import dataclass
 from fractions import Fraction as F
 
+from .serialization import Serializable
+
 @dataclass(frozen=True)
-class Step:
+class Step(Serializable):
     theorem: str
     conclusion: str
 
 @dataclass(frozen=True)
-class Result:
+class Result(Serializable):
     status: str
     values: dict
     steps: tuple
@@ -51,11 +53,23 @@ def evaluate(node, env):
     raise ValueError('Unsupported expression')
 
 class Problem:
-    def __init__(self): self.functions={}; self.conditions=[]; self.targets=()
+    def __init__(self):
+        self.functions = {}
+        self.conditions = []
+        self.targets = ()
+        self._constraint = None
+        self._objective = None
     def define(self, text):
-        m=re.fullmatch(r'\s*(\w+)\(x\)\s*=\s*(.+)',text)
-        if not m: raise ValueError('Expected f(x) = expression')
-        self.functions[m[1]]=parse(m[2]); return self
+        m=re.fullmatch(r'\s*(\w+)\(x\)\s*=\s*(.+)',text) if isinstance(text, str) else None
+        if m:
+            self.functions[m[1]] = parse(m[2])
+            return self
+        from .relations import Equation
+
+        if self._constraint is not None:
+            raise ValueError("Only one optimization constraint is supported")
+        self._constraint = text if isinstance(text, Equation) else Equation(text)
+        return self
     def assume(self,text):
         m=re.fullmatch(r'\s*x\s*([+-])\s*(\d+(?:/\d+)?)\s+is a factor of\s+(\w+)\(x\)\s*',text)
         if m: return self.factor(m[3], F(m[2])*(-1 if m[1]=='+' else 1))
@@ -65,9 +79,25 @@ class Problem:
     def factor(self,name,root): self.conditions.append((name,F(root),F(0),'Factor theorem')); return self
     def remainder(self,name,root,value): self.conditions.append((name,F(root),F(value),'Remainder theorem')); return self
     def find(self,*names):
+        if len(names) == 1 and isinstance(names[0], str):
+            match = re.fullmatch(r"\s*(minimum|maximum) of (.+)", names[0])
+            if match:
+                self._objective = ("min" if match[1] == "minimum" else "max", match[2])
+                return self
         if not names or len(set(names))!=len(names) or any(not n.isidentifier() or n=='x' for n in names): raise ValueError('Invalid targets')
         self.targets=names; return self
     def solve(self,explain=True):
+        if self._constraint is not None or self._objective is not None:
+            if self.functions or self.conditions or self.targets:
+                raise ValueError("Mixed coefficient and optimization goals are unsupported")
+            if self._constraint is None or self._objective is None:
+                raise ValueError("Specify a constraint and an optimization goal")
+            from .inference import solve_optimum
+
+            goal, objective = self._objective
+            return solve_optimum(objective, self._constraint, goal=goal)
+        from .linalg import row_reduce
+
         if not self.targets: raise ValueError('Specify targets using find()')
         env={n:Affine(0,{n:1}) for n in self.targets}; rows=[]; steps=[]
         for name,root,value,theorem in self.conditions:
@@ -75,15 +105,9 @@ class Problem:
             expr=evaluate(self.functions[name],dict(env,x=Affine(root)))
             rows.append([expr.terms.get(n,F(0)) for n in self.targets]+[value-expr.c])
             steps.append(Step(theorem,f'{name}({root}) = {value}; row {rows[-1]}'))
-        original=[r[:] for r in rows]; pivots=[]; i=0; n=len(self.targets)
-        for j in range(n):
-            k=next((k for k in range(i,len(rows)) if rows[k][j]),None)
-            if k is None: continue
-            rows[i],rows[k]=rows[k],rows[i]; p=rows[i][j]; rows[i]=[v/p for v in rows[i]]
-            for k in range(len(rows)):
-                if k!=i:
-                    p=rows[k][j]; rows[k]=[a-p*b for a,b in zip(rows[k],rows[i])]
-            pivots.append(j); i+=1
+        original = rows
+        n = len(self.targets)
+        rows, pivots = row_reduce(rows, n)
         steps.append(Step('Gaussian elimination',str(rows)))
         if any(not any(r[:-1]) and r[-1] for r in rows): status='inconsistent'; values={}
         elif len(pivots)<n: status='underdetermined'; values={}
