@@ -171,6 +171,22 @@ does not claim completeness for Hilbert's full system, including continuity.
 [Hilbert incidence and order reference](https://www.math.uci.edu/~ndonalds/math161/euclid.pdf)
 · [Incidence and the parallel property](https://www.ms.uky.edu/~droyster/courses/fall96/math3181/notes/hyprgeom/node28.html)
 
+## Foundations through polynomial calculus
+
+`prove_natural_addition` records instances of natural number addition by
+successor recursion. For `1+1` it checks the transition to one outer successor
+and then the zero rule. The trace is bounded to 256 successor expansions.
+
+`prove_polynomial_limit` checks exact rational evaluation using polynomial
+continuity. `prove_polynomial_derivative` independently verifies the identity
+f(x+h)−f(x)=hQ(x,h) by coefficient comparison and checks the polynomial
+extension Q(x,0). `prove_polynomial_integral` checks an antiderivative using
+that derivative certificate and verifies exact endpoint subtraction. The
+calculus verifier takes polynomial continuity and the fundamental theorem of
+calculus as mathematical theorems. It does not derive real analysis from the
+natural number recursion rules. Certificates cover limits and derivatives
+through degree 24 and definite integrals through degree 23.
+
 ## Current limits
 
 There is no general CAS simplifier, complex root solver, quantified theorem

@@ -60,3 +60,6 @@ from .geometry_deduction import (LineRelation, GeometryProofStep, GeometryDeduct
 from .geometry_deduction import PointOnLine, CoincidentLines, CollinearPoints
 from .incidence import prove_collinearity_from_facts
 from .plane_axioms import AxiomInstance, EuclideanPlane, PlaneAxiom
+from .foundations import (AdditionState, NaturalAddition, PolynomialLimit, PolynomialDerivative,
+                          PolynomialIntegral, prove_natural_addition, prove_polynomial_limit,
+                          prove_polynomial_derivative, prove_polynomial_integral)
